@@ -1,0 +1,12 @@
+{
+    "name": "@dengrweb/ui",
+    "version": "0.1.0",
+    "description": "Dengrweb services switcher and sign-in button as custom elements, for any website.",
+    "license": "UNLICENSED",
+    "private": true,
+    "type": "module",
+    "exports": { ".": { "types": "./dengr-ui.d.ts", "default": "./dengr-ui.js" } },
+    "types": "./dengr-ui.d.ts",
+    "sideEffects": true,
+    "files": ["dengr-ui.js", "dengr-ui.d.ts"]
+}

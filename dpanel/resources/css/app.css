@@ -48,3 +48,28 @@
     -webkit-text-fill-color: rgba(100, 116, 139, 0.9) !important;
     opacity: 1;
 }
+
+/* The Dengrweb services button (<dengr-apps>), shaped like the other topbar buttons.
+   The panel inside follows the `dark` class on <html> on its own. */
+dengr-apps::part(trigger) {
+    height: 2.25rem;
+    width: 2.25rem;
+    border-radius: 0.5rem;
+    border: 1px solid rgb(226 232 240);
+    background-color: #fff;
+    color: rgb(100 116 139);
+}
+dengr-apps::part(trigger):hover {
+    border-color: rgb(203 213 225);
+    background-color: rgb(248 250 252);
+    color: rgb(51 65 85);
+}
+.dark dengr-apps::part(trigger) {
+    border-color: rgb(51 65 70);
+    background-color: rgb(15 23 42 / 0.7);
+    color: rgb(203 213 225);
+}
+.dark dengr-apps::part(trigger):hover {
+    border-color: rgb(71 85 105);
+    background-color: rgb(30 41 59 / 0.8);
+}

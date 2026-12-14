@@ -1022,6 +1022,8 @@ watch(isSearchOpen, async (open) => {
                             </template>
                         </Dropdown>
 
+                        <dengr-apps />
+
                         <TopbarProfileMenu
                             :user="currentUser"
                             :roles="userRoles"

@@ -1,0 +1,7 @@
+{
+    "name": "dengrweb/ui",
+    "description": "Dengrweb services switcher and sign-in button as custom elements, for any website.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {}
+}

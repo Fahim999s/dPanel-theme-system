@@ -1,6 +1,9 @@
 import '../css/app.css';
 import './bootstrap';
 
+// The Dengrweb services switcher (<dengr-apps>), shared with the other D apps.
+import '@dengrweb/ui';
+
 import { createInertiaApp, router, usePage } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createPinia } from 'pinia';

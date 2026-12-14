@@ -33,6 +33,10 @@ export default defineConfig({
         }),
         vue({
             template: {
+                // The Dengrweb UI tags are custom elements, not Vue components.
+                compilerOptions: {
+                    isCustomElement: (tag) => tag.startsWith('dengr-'),
+                },
                 transformAssetUrls: {
                     base: null,
                     includeAbsolute: false,
