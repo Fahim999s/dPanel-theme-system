@@ -75,6 +75,8 @@ pub struct Capabilities {
     pub file_permissions: bool,
     pub clamav: bool,
     pub services: bool,
+    /// Live copies of websites on a second server (`crate::standby`).
+    pub standby: bool,
     pub waf: bool,
 }
 
@@ -127,6 +129,7 @@ fn report_for(
         file_permissions: os != Os::Windows,
         clamav: linux,
         services: linux,
+        standby: server && linux,
         waf: server && waf_installed,
     };
     Report {
@@ -166,7 +169,7 @@ mod tests {
                 "resource_limits": "hard", "disk_quota": "hard",
                 "mail": "postfix", "dns": "powerdns", "ssl": "certbot",
                 "firewall": true, "ftp": true, "terminal": true, "docker": true,
-                "redis": true, "reseller": true, "file_permissions": true, "clamav": true, "services": true, "waf": false,
+                "redis": true, "reseller": true, "file_permissions": true, "clamav": true, "services": true, "standby": true, "waf": false,
             })
         );
     }
@@ -181,7 +184,7 @@ mod tests {
                 "mail": "stalwart", "dns": "windows_dns", "ssl": "acme",
                 "firewall": true, "ftp": true, "terminal": false, "docker": false,
                 "redis": false, "reseller": true, "file_permissions": false, "clamav": false,
-                "services": false, "waf": false,
+                "services": false, "standby": false, "waf": false,
             })
         );
     }
@@ -196,7 +199,7 @@ mod tests {
                 "mail": "stalwart", "dns": "external", "ssl": "acme",
                 "firewall": true, "ftp": true, "terminal": false, "docker": false,
                 "redis": true, "reseller": true, "file_permissions": true, "clamav": false,
-                "services": false, "waf": false,
+                "services": false, "standby": false, "waf": false,
             })
         );
     }

@@ -106,6 +106,13 @@ fn drop(opts: &Options, with_user: bool) -> Result<String, String> {
     })
 }
 
+pub(super) fn is_protected(database: &str, user: &str) -> bool {
+    let panel = |key: &str, value: &str| panel_env_value(key).is_some_and(|own| own.eq_ignore_ascii_case(value));
+    PROTECTED_DATABASES.contains(&database.to_ascii_lowercase().as_str())
+        || panel("DB_DATABASE", database)
+        || (!user.is_empty() && (PROTECTED_USERS.contains(&user.to_ascii_lowercase().as_str()) || panel("DB_USERNAME", user)))
+}
+
 fn drop_sql(database: &str, user: &str, with_user: bool) -> String {
     let mut sql = format!("DROP DATABASE IF EXISTS `{database}`;");
     if with_user {

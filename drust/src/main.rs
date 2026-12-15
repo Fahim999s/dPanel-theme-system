@@ -31,6 +31,7 @@ mod login_users;
 mod security;
 mod security_scan;
 mod ssl;
+mod standby;
 mod supervise;
 mod upload_scan;
 mod vhost;

@@ -54,6 +54,7 @@ mod script;
 mod security;
 mod ssh_key;
 mod ssl;
+mod standby;
 mod terminal;
 mod vhost_ops;
 mod website;
@@ -174,6 +175,7 @@ pub fn build_router(state: ApiState) -> Router {
         .merge(restic_restore::routes())
         .merge(restic_verify::routes())
         .merge(runtimes::routes())
+        .merge(standby::routes())
         .merge(local::routes())
         .merge(laravel_queue::routes())
         .with_state(Arc::new(state))
@@ -268,6 +270,7 @@ pub fn serve(args: Vec<String>) -> ExitCode {
         }
         crate::edge_gateway::php_worker_autoscale::spawn();
         crate::edge_gateway::php_standby::spawn();
+        crate::standby::worker::spawn();
         let router = build_router(state);
         let addr = format!("127.0.0.1:{port}");
         let listener = tokio::net::TcpListener::bind(&addr)

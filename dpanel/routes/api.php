@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MailboxController;
 use App\Http\Controllers\Api\V1\MetaController;
 use App\Http\Controllers\Api\V1\MigrationController;
+use App\Http\Controllers\Api\V1\StandbyController;
 use App\Http\Controllers\Api\V1\WebsiteController;
 use Illuminate\Support\Facades\Route;
 
@@ -57,5 +58,16 @@ Route::prefix('v1')->middleware('api.json')->group(function (): void {
         Route::post('/uploads/{upload}/chunks/{index}', [MigrationController::class, 'uploadChunk'])->whereUuid('upload')->whereNumber('index')->middleware('api.scope:migration:write')->name('api.v1.migration.uploads.chunk');
         Route::post('/uploads/{upload}/complete', [MigrationController::class, 'completeUpload'])->whereUuid('upload')->middleware('api.scope:migration:write')->name('api.v1.migration.uploads.complete');
         Route::get('/uploads/{upload}', [MigrationController::class, 'showUpload'])->whereUuid('upload')->middleware('api.scope:migration:write')->name('api.v1.migration.uploads.show');
+
+        // Standby copies of this panel's websites on the calling panel.
+        Route::prefix('standby')->middleware('api.scope:migration:write')->group(function (): void {
+            Route::post('/check', [StandbyController::class, 'check'])->name('api.v1.migration.standby.check');
+            Route::post('/binlog', [StandbyController::class, 'binlog'])->name('api.v1.migration.standby.binlog');
+            Route::post('/copies', [StandbyController::class, 'store'])->name('api.v1.migration.standby.copies.store');
+            Route::get('/copies/{standby}', [StandbyController::class, 'show'])->whereUuid('standby')->name('api.v1.migration.standby.copies.show');
+            Route::delete('/copies/{standby}', [StandbyController::class, 'destroy'])->whereUuid('standby')->name('api.v1.migration.standby.copies.destroy');
+            Route::post('/copies/{standby}/fence', [StandbyController::class, 'fence'])->whereUuid('standby')->name('api.v1.migration.standby.copies.fence');
+            Route::post('/copies/{standby}/unfence', [StandbyController::class, 'unfence'])->whereUuid('standby')->name('api.v1.migration.standby.copies.unfence');
+        });
     });
 });

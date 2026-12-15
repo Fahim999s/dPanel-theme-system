@@ -172,6 +172,12 @@
         "deleting": "মোছা হচ্ছে...",
         "deleteRun": "Run মুছুন",
         "loading": "Backup আনা হচ্ছে...",
-        "empty": "কোনো backup run পাওয়া যায়নি।"
+        "empty": "কোনো backup run পাওয়া যায়নি।",
+        "lastBackup": "শেষ backup",
+        "never": "এখনো হয়নি",
+        "dailyAt": "প্রতিদিন {time}-এ",
+        "keptFor": "{n} দিন রাখা হয়",
+        "fileCount": "{n} টি file",
+        "emptyHelp": "এখনই প্রথমটি নিন, অথবা প্রতিদিনের schedule-এ হতে দিন।"
     }
 }

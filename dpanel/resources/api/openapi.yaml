@@ -615,6 +615,107 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /migration/standby/check:
+    post:
+      tags: [Migration]
+      summary: What a standby copy of a website needs
+      description: "Scope: `migration:write`. The website with its subdomains, the databases that would be replicated, and what stands in the way on this server (`server.blockers`, `server.binlog`)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [domain]
+              properties:
+                domain: { type: string }
+      responses:
+        "200": { description: "`data`: `website`, `databases`, `databases_left_out`, `server`." }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /migration/standby/binlog:
+    post:
+      tags: [Migration]
+      summary: Turn on MariaDB's binlog
+      description: "Scope: `migration:write`. Restarts MariaDB once when the binlog is off; nothing happens when it is on."
+      responses:
+        "200": { description: The binlog is on. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /migration/standby/copies:
+    post:
+      tags: [Migration]
+      summary: Let a standby copy a website
+      description: "Scope: `migration:write`. Gives the key access to this website's files and databases through an SSH tunnel. The same `id` again replaces the key and passwords."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, domain, public_key]
+              properties:
+                id: { type: string, format: uuid }
+                domain: { type: string }
+                public_key: { type: string, description: "An `ssh-ed25519` public key." }
+                standby_name: { type: string }
+      responses:
+        "200": { description: "`data`: `access` (how to connect) and `databases` with their logins." }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /migration/standby/copies/{standby}:
+    parameters:
+      - $ref: "#/components/parameters/Standby"
+    get:
+      tags: [Migration]
+      summary: The website's current database logins
+      description: "Scope: `migration:write`."
+      responses:
+        "200": { description: "`data.databases`." }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Migration]
+      summary: End a standby's access
+      description: "Scope: `migration:write`. A website that was made read-only stays so until it is opened again."
+      responses:
+        "200": { description: Access ended. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /migration/standby/copies/{standby}/fence:
+    parameters:
+      - $ref: "#/components/parameters/Standby"
+    post:
+      tags: [Migration]
+      summary: Make the website read-only here
+      description: "Scope: `migration:write`. Changes only who may write to the website's databases."
+      responses:
+        "200": { description: Done. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /migration/standby/copies/{standby}/unfence:
+    parameters:
+      - $ref: "#/components/parameters/Standby"
+    post:
+      tags: [Migration]
+      summary: Let the website write here again
+      description: "Scope: `migration:write`. Changes only who may write to the website's databases."
+      responses:
+        "200": { description: Done. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /migration/uploads/{upload}:
     parameters:
       - $ref: "#/components/parameters/Upload"
@@ -689,6 +790,12 @@ components:
       required: true
       schema: { type: string, format: uuid }
       description: The export's id.
+    Standby:
+      name: standby
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      description: The standby copy's id.
     Upload:
       name: upload
       in: path

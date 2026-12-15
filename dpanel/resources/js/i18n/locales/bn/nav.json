@@ -81,6 +81,8 @@
     "webTrashIndexHint": "প্রতিটা account-এর trash, upload ও cache",
     "migrationsIndex": "Migrate",
     "migrationsIndexHint": "cPanel account import করুন",
+    "standbyIndex": "Standby server",
+    "standbyIndexHint": "অন্য dPanel-এর website-এর live copy, দরকারে এখান থেকেই চলবে",
     "appsNodeIndex": "Node.js app",
     "appsNodeIndexHint": "Home directory থেকে Node.js app চালান",
     "appsPythonIndex": "Python app",

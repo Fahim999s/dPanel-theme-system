@@ -91,6 +91,12 @@ Schedule::call(fn () => app(\App\Services\PanelLink\PanelPackageStore::class)->p
     ->name('panel-link:prune')
     ->withoutOverlapping();
 
+// Standby copies: dRust keeps them up to date; this reports a main server
+// that does not answer and finishes a takeover.
+Schedule::command('standby:check')
+    ->everyMinute()
+    ->withoutOverlapping();
+
 // Expired migration imports, failed-restore folders and old exports: each had
 // only a delayed queue job, which a Redis restart loses (PruneStorageCommand).
 Schedule::command('storage:prune')

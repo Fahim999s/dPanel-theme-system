@@ -85,7 +85,8 @@ impl SshdPolicy {
     }
 }
 
-fn sshd_effective_config() -> Option<String> {
+/// `sshd -T`, lowercased; `None` when sshd cannot say.
+pub(crate) fn sshd_effective_config() -> Option<String> {
     let output = std::process::Command::new(
         crate::platform::paths().binary_or_name(crate::platform::paths::Tool::Sshd),
     )

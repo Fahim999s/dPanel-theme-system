@@ -66,7 +66,7 @@ const button = 'rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50';
 </script>
 
 <template>
-    <section class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800/80 dark:bg-slate-900/50">
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
                 <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ t('restoreTest.title') }}</h2>
@@ -91,7 +91,7 @@ const button = 'rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50';
             </label>
             <label class="text-xs text-slate-500">{{ t('restoreTest.percent') }}<input v-model.number="form.restore_test_percent" type="number" min="0" max="100" :class="field" /></label>
             <label class="text-xs text-slate-500">{{ t('restoreTest.sample') }}<input v-model.number="form.restore_test_sample" type="number" min="1" max="100" :class="field" /></label>
-            <div class="flex items-end"><button type="submit" :disabled="form.processing" :class="[button, 'w-full bg-blue-600 text-white hover:bg-blue-700']">{{ t('incrementalBackups.save') }}</button></div>
+            <div class="flex items-end"><button type="submit" :disabled="form.processing" :class="[button, 'w-full bg-indigo-600 text-white hover:bg-indigo-700']">{{ t('incrementalBackups.save') }}</button></div>
             <p class="text-xs text-slate-500 sm:col-span-4">{{ t('restoreTest.settingsHelp') }}</p>
             <p v-if="form.restore_test_enabled && !backupScheduled" class="text-xs text-amber-700 dark:text-amber-400 sm:col-span-4">{{ t('restoreTest.needsSchedule') }}</p>
             <p v-for="error in Object.values(form.errors)" :key="error" class="text-xs text-red-600 sm:col-span-4">{{ error }}</p>

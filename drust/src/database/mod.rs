@@ -23,3 +23,9 @@ pub(crate) fn run_database_request(
         collation,
     })
 }
+
+/// The system's and the panel's own databases and accounts, which no website
+/// operation may touch. An empty `user` is not checked.
+pub(crate) fn is_protected(database: &str, user: &str) -> bool {
+    request::is_protected(database, user)
+}

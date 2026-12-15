@@ -12,6 +12,7 @@
 | Update or roll back from the panel | [Updating from the panel](updates.md) |
 | Give websites and mail their own IP address | [IP addresses](ip-addresses.md) |
 | Move websites or a whole panel to another dPanel, and sync them later | [Live connection between dPanels](panel-link.md) |
+| Keep a live copy of a website on a second server, and switch to it when the first is lost | [Standby servers](standby.md) |
 | Find a command quickly | [Quick Reference](quick-reference.md) |
 | Fix an error message | [Troubleshooting](troubleshooting.md) |
 | Install Laravel/WordPress or build a site with npm/composer | [Websites and Apps](websites.md) |

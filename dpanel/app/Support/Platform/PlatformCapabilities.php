@@ -29,6 +29,7 @@ class PlatformCapabilities
         'databases.pgadmin' => 'services',
         'databases.mongodb' => 'services',
         'ai-gateway.local.' => 'services',
+        'standby.' => 'standby',
     ];
 
     private const CACHE_KEY = 'platform.capabilities';

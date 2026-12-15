@@ -172,6 +172,12 @@
         "deleting": "正在删除...",
         "deleteRun": "删除记录",
         "loading": "正在加载备份...",
-        "empty": "未找到备份记录。"
+        "empty": "未找到备份记录。",
+        "lastBackup": "上次备份",
+        "never": "从未",
+        "dailyAt": "每天 {time}",
+        "keptFor": "保留 {n} 天",
+        "fileCount": "{n} 个文件",
+        "emptyHelp": "现在创建第一个备份，或等待每日计划执行。"
     }
 }

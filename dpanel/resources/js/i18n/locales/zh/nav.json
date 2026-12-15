@@ -79,6 +79,8 @@
     "webTrashIndexHint": "每个账户的回收站、上传和缓存",
     "migrationsIndex": "迁移",
     "migrationsIndexHint": "导入 cPanel 账户",
+    "standbyIndex": "备用服务器",
+    "standbyIndexHint": "其他 dPanel 网站的实时副本，随时可以接管",
     "appsNodeIndex": "Node.js 应用",
     "appsNodeIndexHint": "从主目录运行 Node.js 应用",
     "appsPythonIndex": "Python 应用",

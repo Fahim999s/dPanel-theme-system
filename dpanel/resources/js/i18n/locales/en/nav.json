@@ -81,6 +81,8 @@
     "webTrashIndexHint": "Trash, uploads and caches per account",
     "migrationsIndex": "Migrate",
     "migrationsIndexHint": "Import cPanel accounts",
+    "standbyIndex": "Standby servers",
+    "standbyIndexHint": "Live copies of another dPanel's websites, ready to take over",
     "appsNodeIndex": "Node.js Apps",
     "appsNodeIndexHint": "Run Node.js apps from your home directory",
     "appsPythonIndex": "Python Apps",

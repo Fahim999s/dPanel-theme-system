@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\RunPanelTransferJob;
 use App\Models\PanelConnection;
 use App\Models\PanelTransfer;
+use App\Models\StandbyCopy;
 use App\Models\User;
 use App\Models\Website;
 use App\Services\PanelLink\PanelLinkClient;
@@ -98,6 +99,9 @@ class PanelLinkController extends Controller
     {
         if ($connection->transfers()->whereIn('status', PanelTransfer::ACTIVE)->exists()) {
             return response()->json(['message' => 'A transfer over this connection is still running.'], 422);
+        }
+        if (StandbyCopy::query()->where('connection_id', $connection->id)->where('status', '!=', 'promoted')->exists()) {
+            return response()->json(['message' => 'A standby copy uses this connection. Remove the copy under Backups → Standby servers first.'], 422);
         }
         $connection->delete();
 

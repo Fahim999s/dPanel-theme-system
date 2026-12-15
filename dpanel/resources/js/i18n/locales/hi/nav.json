@@ -79,6 +79,8 @@
     "webTrashIndexHint": "हर अकाउंट का ट्रैश, अपलोड और कैश",
     "migrationsIndex": "माइग्रेट करें",
     "migrationsIndexHint": "cPanel अकाउंट इम्पोर्ट करें",
+    "standbyIndex": "स्टैंडबाय सर्वर",
+    "standbyIndexHint": "दूसरे dPanel की वेबसाइटों की लाइव कॉपी, ज़रूरत पर संभालने को तैयार",
     "appsNodeIndex": "Node.js ऐप्स",
     "appsNodeIndexHint": "अपनी होम डायरेक्टरी से Node.js ऐप्स चलाएँ",
     "appsPythonIndex": "Python ऐप्स",

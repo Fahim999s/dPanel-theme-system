@@ -138,6 +138,14 @@ class PanelPackageImporter
         return $website;
     }
 
+    /** The website of that domain here, made first when it is missing (standby copies). */
+    public function ensureWebsite(User $actor, array $site): Website
+    {
+        $website = Website::query()->visibleTo($actor)->where('domain', strtolower(trim((string) $site['domain'])))->first();
+
+        return $website instanceof Website ? $website : $this->createWebsite($actor, $site, []);
+    }
+
     /** Who owns the copy here: the chosen user, else a user with the same email, else the admin. */
     public function resolveOwner(User $actor, array $site, array $options): ?User
     {

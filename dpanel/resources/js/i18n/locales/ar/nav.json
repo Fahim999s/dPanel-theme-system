@@ -79,6 +79,8 @@
     "webTrashIndexHint": "المهملات والملفات المرفوعة والذاكرة المؤقتة لكل حساب",
     "migrationsIndex": "الترحيل",
     "migrationsIndexHint": "استيراد حسابات cPanel",
+    "standbyIndex": "الخوادم الاحتياطية",
+    "standbyIndexHint": "نسخ حية من مواقع dPanel آخر، جاهزة لتولي العمل",
     "appsNodeIndex": "تطبيقات Node.js",
     "appsNodeIndexHint": "شغّل تطبيقات Node.js من دليلك الرئيسي",
     "appsPythonIndex": "تطبيقات Python",

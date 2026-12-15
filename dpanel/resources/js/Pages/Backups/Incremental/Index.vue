@@ -1,9 +1,12 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { useAutoRefresh } from '@/composables/useAutoRefresh';
 import { usePanelApi } from '@/composables/usePanelApi';
+import BackupTabs from '../components/BackupTabs.vue';
+import RestorePointList from './components/RestorePointList.vue';
 import RestoreTestPanel from './components/RestoreTestPanel.vue';
 
 /**
@@ -50,19 +53,18 @@ const run = (websiteId = null) => {
 const syncForm = useForm({});
 const sync = () => syncForm.post(panelRoute('backups.incremental.sync'), { preserveScroll: true });
 
-const bytes = (value) => {
-    if (value === null || value === undefined) return '—';
-    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-    let size = Number(value);
-    let unit = 0;
-    while (size >= 1024 && unit < units.length - 1) { size /= 1024; unit++; }
-    return `${size.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
-};
+// New restore points and the last run's result, without a page reload. The
+// forms keep what is being typed: they read `setup` only when the page opens.
+useAutoRefresh(() => new Promise((resolve) => {
+    if (!props.configured) return resolve();
+    router.reload({ only: ['websites', 'setup'], onFinish: resolve });
+}), 15000);
+
 const when = (value) => (value ? new Date(value).toLocaleString() : '—');
 const firstError = computed(() => Object.values(repoForm.errors)[0] || Object.values(scheduleForm.errors)[0] || '');
 
 const field = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800';
-const card = 'rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800/80 dark:bg-slate-900/50';
+const card = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900';
 const button = 'rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50';
 </script>
 
@@ -70,13 +72,17 @@ const button = 'rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50';
     <Head :title="t('incrementalBackups.title')" />
     <AuthenticatedLayout>
         <template #header>
-            <div>
-                <h1 class="text-lg font-semibold">{{ t('incrementalBackups.title') }}</h1>
-                <p class="text-sm text-slate-500 dark:text-slate-400">{{ t('incrementalBackups.subtitle') }} · <Link :href="route('backups.index')" class="text-blue-600 hover:underline">{{ t('incrementalBackups.fullBackups') }}</Link></p>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h1 class="text-xl font-semibold text-slate-900 dark:text-slate-100">{{ t('incrementalBackups.title') }}</h1>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">{{ t('incrementalBackups.subtitle') }}</p>
+                </div>
+                <button v-if="isAdmin && configured" type="button" :disabled="runForm.processing" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50" @click="run()"><i class="bi bi-play-fill mr-1"></i>{{ t('incrementalBackups.runAll') }}</button>
             </div>
         </template>
 
-        <div class="max-w-4xl space-y-5">
+        <div class="space-y-5">
+            <BackupTabs active="incremental" />
             <div v-if="flash.error" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">{{ flash.error }}</div>
             <div v-if="flash.success" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">{{ flash.success }}</div>
             <div v-if="firstError" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">{{ firstError }}</div>
@@ -94,6 +100,8 @@ const button = 'rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50';
                     </form>
                 </div>
             </section>
+
+            <RestorePointList :websites="websites" :configured="configured" :busy="runForm.processing" @run="run" />
 
             <section v-if="isAdmin" :class="card">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -137,7 +145,7 @@ const button = 'rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50';
                     </label>
                     <p class="text-xs text-slate-500 sm:col-span-2">{{ t(`incrementalBackups.kindHelp.${repoForm.kind}`) }}</p>
                     <div class="flex justify-end gap-2 sm:col-span-2">
-                        <button type="submit" :disabled="repoForm.processing" :class="[button, 'bg-blue-600 text-white hover:bg-blue-700']">{{ repoForm.processing ? t('incrementalBackups.working') : (repoForm.password ? t('incrementalBackups.connect') : t('incrementalBackups.create')) }}</button>
+                        <button type="submit" :disabled="repoForm.processing" :class="[button, 'bg-indigo-600 text-white hover:bg-indigo-700']">{{ repoForm.processing ? t('incrementalBackups.working') : (repoForm.password ? t('incrementalBackups.connect') : t('incrementalBackups.create')) }}</button>
                     </div>
                 </form>
             </section>
@@ -150,43 +158,15 @@ const button = 'rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50';
                     <label class="text-xs text-slate-500">{{ t('incrementalBackups.keepDaily') }}<input v-model.number="scheduleForm.keep_daily" type="number" min="0" max="366" :class="field" /></label>
                     <label class="text-xs text-slate-500">{{ t('incrementalBackups.keepWeekly') }}<input v-model.number="scheduleForm.keep_weekly" type="number" min="0" max="520" :class="field" /></label>
                     <label class="text-xs text-slate-500">{{ t('incrementalBackups.keepMonthly') }}<input v-model.number="scheduleForm.keep_monthly" type="number" min="0" max="240" :class="field" /></label>
-                    <div class="flex items-end"><button type="submit" :disabled="scheduleForm.processing" :class="[button, 'w-full bg-blue-600 text-white hover:bg-blue-700']">{{ t('incrementalBackups.save') }}</button></div>
+                    <div class="flex items-end"><button type="submit" :disabled="scheduleForm.processing" :class="[button, 'w-full bg-indigo-600 text-white hover:bg-indigo-700']">{{ t('incrementalBackups.save') }}</button></div>
                 </form>
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800">
                     <span v-if="setup.last_run_at">{{ t('incrementalBackups.lastRun', { when: when(setup.last_run_at), status: setup.last_run_status }) }} {{ setup.last_run_message }}</span>
                     <span v-else>{{ t('incrementalBackups.neverRun') }}</span>
-                    <button type="button" :disabled="runForm.processing" :class="[button, 'border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200']" @click="run()">{{ t('incrementalBackups.runAll') }}</button>
                 </div>
             </section>
 
             <RestoreTestPanel v-if="isAdmin && configured && restoreTest" :report="restoreTest" :backup-scheduled="Boolean(setup?.enabled)" />
-
-            <section :class="card">
-                <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ t('incrementalBackups.restorePoints') }}</h2>
-                <p class="mt-1 text-xs text-slate-500">{{ t('incrementalBackups.restorePointsHelp') }}</p>
-                <p v-if="!configured" class="mt-3 text-sm text-slate-500">{{ t('incrementalBackups.notConfiguredUser') }}</p>
-                <div v-for="website in websites" v-else :key="website.id" class="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
-                    <div class="flex items-center justify-between gap-2">
-                        <p class="font-medium text-slate-800 dark:text-slate-100">{{ website.domain }}</p>
-                        <button type="button" :disabled="runForm.processing" class="rounded-lg border border-teal-200 px-3 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50 disabled:opacity-50 dark:border-teal-800 dark:text-teal-300" @click="run(website.id)">{{ t('incrementalBackups.backUpNow') }}</button>
-                    </div>
-                    <table v-if="website.restore_points.length" class="mt-2 w-full text-left text-sm">
-                        <thead class="text-xs text-slate-400">
-                            <tr><th class="py-1 font-medium">{{ t('incrementalBackups.taken') }}</th><th class="py-1 font-medium">{{ t('incrementalBackups.added') }}</th><th class="py-1 font-medium">{{ t('incrementalBackups.size') }}</th><th class="py-1 font-medium">ID</th><th></th></tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                            <tr v-for="point in website.restore_points" :key="point.id">
-                                <td class="py-1.5">{{ when(point.taken_at) }} <i v-if="point.warning" class="bi bi-exclamation-triangle text-amber-500" :title="point.warning"></i></td>
-                                <td class="py-1.5 text-xs">{{ bytes(point.data_added) }}</td>
-                                <td class="py-1.5 text-xs">{{ bytes(point.total_bytes) }}</td>
-                                <td class="py-1.5 font-mono text-xs text-slate-500">{{ point.short_id }}</td>
-                                <td class="py-1.5 text-right"><Link :href="panelRoute('backups.incremental.point', { website: website.id, snapshot: point.id })" class="text-xs font-semibold text-blue-600 hover:underline">{{ t('incrementalBackups.restore') }}</Link></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <p v-else class="mt-1 text-xs text-slate-500">{{ t('incrementalBackups.noPoints') }}</p>
-                </div>
-            </section>
         </div>
     </AuthenticatedLayout>
 </template>

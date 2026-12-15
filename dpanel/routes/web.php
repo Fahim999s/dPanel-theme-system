@@ -22,6 +22,7 @@ use App\Http\Controllers\GithubIntegrationController;
 use App\Http\Controllers\Webhooks\GitDeployWebhookController;
 use App\Http\Controllers\CloneShareController;
 use App\Http\Controllers\SitePushApiController;
+use App\Http\Controllers\StandbyController;
 use App\Http\Controllers\PanelLinkController;
 use App\Http\Controllers\BandwidthController;
 use App\Http\Controllers\SiteShareController;
@@ -694,6 +695,18 @@ Route::prefix('dpt{token}')
                 Route::post('/connections/{connection}/transfers', [PanelLinkController::class, 'transfer'])->middleware('throttle:20,1')->name('connections.transfers');
                 Route::get('/transfers', [PanelLinkController::class, 'transfers'])->name('transfers');
                 Route::post('/transfers/{transfer}/cancel', [PanelLinkController::class, 'cancel'])->name('transfers.cancel');
+            });
+            // Live copies of another dPanel's websites, ready to take over (StandbyService).
+            Route::middleware('role:admin')->prefix('/standby')->name('standby.')->group(function (): void {
+                Route::get('/', [StandbyController::class, 'index'])->name('index');
+                Route::get('/status', [StandbyController::class, 'status'])->name('status');
+                Route::get('/connections/{connection}/websites', [StandbyController::class, 'websites'])->middleware('throttle:20,1')->name('websites');
+                Route::post('/copies', [StandbyController::class, 'store'])->middleware('throttle:20,1')->name('store');
+                Route::post('/copies/{copy}/promote', [StandbyController::class, 'promote'])->middleware('throttle:10,1')->name('promote');
+                Route::post('/copies/{copy}/rebuild', [StandbyController::class, 'rebuild'])->middleware('throttle:10,1')->name('rebuild');
+                Route::delete('/copies/{copy}', [StandbyController::class, 'destroy'])->name('destroy');
+                Route::post('/sources/{source}/reopen', [StandbyController::class, 'reopen'])->name('sources.reopen');
+                Route::delete('/sources/{source}', [StandbyController::class, 'close'])->name('sources.close');
             });
             Route::get('/migrations/cyberpanel-ssh', [MigrationController::class, 'cyberpanelSsh'])->middleware('role:admin|reseller')->name('migrations.cyberpanel-ssh');
             Route::post('/migrations/cyberpanel-ssh/inspect', [MigrationController::class, 'inspectCyberpanelSsh'])->middleware(['role:admin|reseller', 'throttle:10,1'])->name('migrations.cyberpanel-ssh.inspect');

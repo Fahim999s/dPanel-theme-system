@@ -172,6 +172,12 @@
         "deleting": "Deleting...",
         "deleteRun": "Delete Run",
         "loading": "Loading backups...",
-        "empty": "No backup runs found."
+        "empty": "No backup runs found.",
+        "lastBackup": "Last backup",
+        "never": "Never",
+        "dailyAt": "Daily at {time}",
+        "keptFor": "Kept for {n} days",
+        "fileCount": "Files: {n}",
+        "emptyHelp": "Make the first one now, or let the daily schedule do it."
     }
 }

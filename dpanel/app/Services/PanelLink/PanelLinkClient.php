@@ -109,6 +109,44 @@ class PanelLinkClient
         return $this->json('get', 'uploads/'.$id, [], 60, 3);
     }
 
+    /** What a standby copy of this website needs, and what is in the way there. */
+    public function standbyCheck(string $domain): array
+    {
+        return $this->json('post', 'standby/check', ['domain' => $domain], 60, 2);
+    }
+
+    /** Turns on the other server's binlog; its MariaDB restarts. */
+    public function standbyBinlog(): void
+    {
+        $this->json('post', 'standby/binlog', [], 200);
+    }
+
+    public function standbyOpen(string $id, string $domain, string $publicKey, string $standbyName): array
+    {
+        return $this->json('post', 'standby/copies', ['id' => $id, 'domain' => $domain, 'public_key' => $publicKey, 'standby_name' => $standbyName], 120);
+    }
+
+    /** @return list<array{name: string, user: string, password: string}> */
+    public function standbyCredentials(string $id): array
+    {
+        return (array) ($this->json('get', "standby/copies/{$id}", [], 30)['databases'] ?? []);
+    }
+
+    public function standbyFence(string $id): void
+    {
+        $this->json('post', "standby/copies/{$id}/fence", [], 60);
+    }
+
+    public function standbyUnfence(string $id): void
+    {
+        $this->json('post', "standby/copies/{$id}/unfence", [], 60, 3);
+    }
+
+    public function standbyClose(string $id): void
+    {
+        $this->json('delete', "standby/copies/{$id}", [], 60);
+    }
+
     private function url(string $path): string
     {
         return rtrim($this->baseUrl, '/').'/api/v1/migration/'.$path;
