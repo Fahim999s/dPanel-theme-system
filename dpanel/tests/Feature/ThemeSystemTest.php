@@ -1,0 +1,258 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Theme;
+use App\Models\User;
+use App\Services\Themes\ThemePackageInspector;
+use App\Services\Themes\ThemeResolver;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\URL;
+use Tests\TestCase;
+use ZipArchive;
+
+class ThemeSystemTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $token;
+
+    private string $themesRoot;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->token = str_repeat('a', 64);
+        URL::defaults(['token' => $this->token]);
+        $this->themesRoot = sys_get_temp_dir().'/dpanel-theme-feature-'.bin2hex(random_bytes(6));
+        mkdir($this->themesRoot, 0755, true);
+        config(['dpanel.themes.path' => $this->themesRoot]);
+    }
+
+    protected function tearDown(): void
+    {
+        ThemePackageInspector::deleteDirectory($this->themesRoot);
+        parent::tearDown();
+    }
+
+    private function makeUser(string $role): User
+    {
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        return $user;
+    }
+
+    /**
+     * @param  array<string, mixed>  $manifestOverrides
+     * @param  array<string, string>  $extraFiles
+     */
+    private function makeThemeUpload(array $manifestOverrides = [], array $extraFiles = []): UploadedFile
+    {
+        $manifest = array_merge([
+            'id' => 'aurora',
+            'name' => 'Aurora',
+            'version' => '1.0.0',
+            'api' => 1,
+            'description' => 'Clean test theme',
+            'author' => 'dPanel QA',
+            'color_modes' => ['dark'],
+            'entry' => [
+                'css' => 'dist/theme.css',
+                'js' => 'dist/theme.js',
+            ],
+            'provides' => ['skin', 'layouts.authenticated', 'layouts.guest', 'pages.dashboard'],
+        ], $manifestOverrides);
+
+        $files = array_merge([
+            'theme.json' => json_encode($manifest, JSON_THROW_ON_ERROR),
+            'dist/theme.css' => ':root { --dp-slate-900: 12 18 32; }',
+            'dist/theme.js' => 'window.DPanel.registerTheme({ id: "'.$manifest['id'].'", api: 1 });',
+            'dist/badge.svg' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>',
+        ], $extraFiles);
+
+        $zipPath = $this->themesRoot.'/upload-'.bin2hex(random_bytes(4)).'.zip';
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE));
+        foreach ($files as $entry => $content) {
+            $zip->addFromString($entry, $content);
+        }
+        $zip->close();
+
+        return new UploadedFile($zipPath, $manifest['id'].'.zip', 'application/zip', null, true);
+    }
+
+    private function actingInPanel(User $user)
+    {
+        return $this->withoutMiddleware([
+            \App\Http\Middleware\EnsurePanelSessionIsValid::class,
+            \App\Http\Middleware\CheckFeaturePermission::class,
+            \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+        ])->actingAs($user)->withSession(['panel_session_token' => $this->token]);
+    }
+
+    public function test_admin_can_upload_update_set_default_toggle_and_delete_themes(): void
+    {
+        $admin = $this->makeUser('admin');
+        $userA = $this->makeUser('general');
+        $userB = $this->makeUser('general');
+
+        // 1. Install new theme (201)
+        $installRes = $this->actingInPanel($admin)->postJson(
+            "/dpt{$this->token}/settings/appearance/themes",
+            ['archive' => $this->makeThemeUpload()],
+        );
+        $installRes->assertCreated()->assertJsonPath('updated', false)->assertJsonPath('theme.slug', 'aurora');
+
+        $theme = Theme::query()->where('slug', 'aurora')->firstOrFail();
+        $firstRelease = $theme->releaseTag();
+        $this->assertMatchesRegularExpression('/^1\.0\.0-[0-9a-f]{8}$/', $firstRelease);
+
+        // 2. Re-uploading same version with changed CSS produces a new {version}-{checksum8} release tag (200)
+        $updateRes = $this->actingInPanel($admin)->postJson(
+            "/dpt{$this->token}/settings/appearance/themes",
+            ['archive' => $this->makeThemeUpload([], ['dist/theme.css' => ':root { --dp-slate-900: 1 2 3; }'])],
+        );
+        $updateRes->assertOk()->assertJsonPath('updated', true);
+
+        $theme->refresh();
+        $secondRelease = $theme->releaseTag();
+        $this->assertNotSame($firstRelease, $secondRelease);
+
+        // 3. Per-user selection isolation
+        $this->actingInPanel($userA)
+            ->patchJson("/dpt{$this->token}/settings/appearance/theme", ['theme' => 'aurora'])
+            ->assertOk()
+            ->assertJsonPath('theme.slug', 'aurora');
+
+        $resolver = app(ThemeResolver::class);
+        $this->assertSame('aurora', $resolver->forUser($userA->fresh())['slug']);
+        $this->assertSame('default', $resolver->forUser($userB->fresh())['slug']);
+        $this->assertSame('default', $resolver->forUser($userA->fresh(), true)['slug'], '?theme=default safe mode');
+
+        // 4. Server default applies to guests & users with ui_theme = NULL, and Blade injects <link>
+        $this->actingInPanel($admin)
+            ->postJson("/dpt{$this->token}/settings/appearance/themes/{$theme->id}/default")
+            ->assertOk();
+
+        $this->assertSame('aurora', $resolver->forUser($userB->fresh())['slug']);
+        $this->assertSame('aurora', $resolver->forUser(null)['slug']);
+
+        $loginHtml = $this->get('/login')->assertOk()->getContent();
+        $this->assertStringContainsString('data-dp-theme="aurora"', $loginHtml);
+        $this->assertStringContainsString('data-dp-forced-mode="dark"', $loginHtml);
+        $this->assertStringContainsString("href=\"/themes/aurora/{$secondRelease}/dist/theme.css\"", $loginHtml);
+
+        // 5. Public asset serving headers & security
+        $this->get("/themes/aurora/{$secondRelease}/dist/theme.css")
+            ->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
+
+        $this->get("/themes/aurora/{$firstRelease}/dist/theme.css")
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'must-revalidate, no-cache, public');
+
+        $this->get("/themes/aurora/{$secondRelease}/dist/badge.svg")
+            ->assertOk()
+            ->assertHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+
+        $this->get("/themes/aurora/{$secondRelease}/theme.json")->assertNotFound();
+
+        // 5b. Settings -> Appearance page renders for both admin and general users with proper canManage flag
+        $this->actingInPanel($admin)
+            ->get("/dpt{$this->token}/settings/appearance")
+            ->assertOk()
+            ->assertSee('Settings\/Appearance\/Index', false)
+            ->assertSee('&quot;canManage&quot;:true', false);
+
+        $this->actingInPanel($userA)
+            ->get("/dpt{$this->token}/settings/appearance")
+            ->assertOk()
+            ->assertSee('Settings\/Appearance\/Index', false)
+            ->assertSee('&quot;canManage&quot;:false', false);
+
+        // 6. Client error reporting saves diagnostics on the theme
+        $this->actingInPanel($userA)
+            ->postJson("/dpt{$this->token}/settings/appearance/themes/aurora/report", ['error' => 'Render crashed in layout'])
+            ->assertOk();
+        $this->assertSame('Render crashed in layout', $theme->fresh()->last_error);
+
+        // 7. Disabling current server default falls server default back to built-in default
+        $this->actingInPanel($admin)
+            ->putJson("/dpt{$this->token}/settings/appearance/themes/{$theme->id}/state", ['enabled' => false])
+            ->assertOk();
+
+        $this->assertSame('default', $resolver->forUser($userA->fresh())['slug']);
+        $this->assertTrue($resolver->forUser($userA->fresh())['fallback']);
+        $this->get("/themes/aurora/{$secondRelease}/dist/theme.css")->assertNotFound();
+
+        // 8. Deleting theme resets users.ui_theme = NULL and cleans files on disk
+        $this->actingInPanel($admin)
+            ->deleteJson("/dpt{$this->token}/settings/appearance/themes/{$theme->id}")
+            ->assertOk();
+
+        $this->assertNull($userA->fresh()->ui_theme);
+        $this->assertDirectoryDoesNotExist($this->themesRoot.'/aurora');
+        $this->assertSame('default', $resolver->forUser($userA->fresh())['slug']);
+    }
+
+    public function test_non_admin_cannot_manage_themes_and_default_theme_is_protected(): void
+    {
+        $admin = $this->makeUser('admin');
+        $general = $this->makeUser('general');
+        $reseller = $this->makeUser('reseller');
+
+        $default = Theme::query()->where('slug', Theme::BUILTIN_DEFAULT)->firstOrFail();
+
+        // Non-admins get 403 on upload/default/state/delete
+        foreach ([$general, $reseller] as $nonAdmin) {
+            $this->actingInPanel($nonAdmin)
+                ->postJson("/dpt{$this->token}/settings/appearance/themes", ['archive' => $this->makeThemeUpload()])
+                ->assertForbidden();
+
+            $this->actingInPanel($nonAdmin)
+                ->postJson("/dpt{$this->token}/settings/appearance/themes/{$default->id}/default")
+                ->assertForbidden();
+
+            $this->actingInPanel($nonAdmin)
+                ->putJson("/dpt{$this->token}/settings/appearance/themes/{$default->id}/state", ['enabled' => false])
+                ->assertForbidden();
+
+            $this->actingInPanel($nonAdmin)
+                ->deleteJson("/dpt{$this->token}/settings/appearance/themes/{$default->id}")
+                ->assertForbidden();
+        }
+
+        // Even admin cannot delete or disable built-in default theme
+        $this->actingInPanel($admin)
+            ->deleteJson("/dpt{$this->token}/settings/appearance/themes/{$default->id}")
+            ->assertUnprocessable();
+
+        $this->actingInPanel($admin)
+            ->putJson("/dpt{$this->token}/settings/appearance/themes/{$default->id}/state", ['enabled' => false])
+            ->assertUnprocessable();
+    }
+
+    public function test_missing_entry_file_on_disk_falls_back_to_default(): void
+    {
+        $admin = $this->makeUser('admin');
+        $user = $this->makeUser('general');
+
+        $this->actingInPanel($admin)
+            ->postJson("/dpt{$this->token}/settings/appearance/themes", ['archive' => $this->makeThemeUpload()])
+            ->assertCreated();
+
+        $this->actingInPanel($user)
+            ->patchJson("/dpt{$this->token}/settings/appearance/theme", ['theme' => 'aurora'])
+            ->assertOk();
+
+        // Simulate missing file on disk
+        @unlink($this->themesRoot.'/aurora/dist/theme.js');
+
+        $resolved = app(ThemeResolver::class)->forUser($user->fresh());
+        $this->assertSame('default', $resolved['slug']);
+        $this->assertTrue($resolved['fallback']);
+    }
+}

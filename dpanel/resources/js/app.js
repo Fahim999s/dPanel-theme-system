@@ -7,11 +7,15 @@ import '@dengrweb/ui';
 import { createInertiaApp, router, usePage } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createPinia } from 'pinia';
-import { createApp, h } from 'vue';
+import { createApp, defineComponent, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import { describePage, trackLinkClicks } from './composables/usePageUsage';
 import { i18n, initI18n } from './i18n';
 import { usePanelStore } from './stores/panel';
+import ThemeBoundary from './theme/ThemeBoundary.vue';
+import { bootThemeRuntime, runThemeSetup, syncThemeColorMode } from './theme/loader';
+import { getPageOverride, themeRegistry } from './theme/registry';
+import { installThemeSdk } from './theme/sdk';
 
 // The tab title follows Settings → Branding (shared as `branding.name`).
 const currentPage = usePage();
@@ -24,13 +28,36 @@ const applyInitialTheme = () => {
         return;
     }
 
-    const saved = window.localStorage.getItem(THEME_KEY);
+    // Single color-mode themes enforce their mode temporarily without touching
+    // the user's saved localStorage['dpanel-theme'] preference.
+    const forced = document.documentElement.dataset.dpForcedMode;
+    if (forced === 'dark' || forced === 'light') {
+        document.documentElement.classList.toggle('dark', forced === 'dark');
+        return;
+    }
+
+    let saved = null;
+    try {
+        saved = window.localStorage.getItem(THEME_KEY);
+    } catch {
+        // Blocked storage: fall back to system preference.
+    }
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     const mode = saved === 'dark' || saved === 'light' ? saved : (prefersDark ? 'dark' : 'light');
     document.documentElement.classList.toggle('dark', mode === 'dark');
 };
 
 applyInitialTheme();
+
+const readInitialThemeProps = () => {
+    if (typeof document === 'undefined') return null;
+    try {
+        const raw = document.getElementById('app')?.dataset?.page;
+        return raw ? (JSON.parse(raw)?.props?.theme ?? null) : null;
+    } catch {
+        return null;
+    }
+};
 
 const registerServiceWorker = () => {
     // Skipped under the Vite dev server so the worker never sits in front of HMR.
@@ -97,10 +124,15 @@ const applyBrandColor = (pageProps) => {
 // Quick Access ranks tools by link clicks, counted per user in this browser only.
 let currentUserId = null;
 
+const pinia = createPinia();
+
 router.on('navigate', (event) => {
     const page = event.detail.page;
     syncSessionTokens(page.props);
     applyBrandColor(page.props);
+    if (themeRegistry.status !== 'fallback') {
+        syncThemeColorMode(page.props?.theme, pinia);
+    }
     currentUserId = page.props?.auth?.user?.id ?? null;
 
     // <Head> sets document.title after the page renders, so read it a moment later.
@@ -116,37 +148,79 @@ if (typeof document !== 'undefined') {
     trackLinkClicks(router, () => currentUserId);
 }
 
-const pinia = createPinia();
+installThemeSdk();
+
+const pageModules = import.meta.glob('./Pages/**/*.vue');
+
+const wrapPageWithThemeOverride = (name, defaultModule) => {
+    const defaultPage = defaultModule?.default ?? defaultModule;
+    if (!getPageOverride(name)) {
+        return defaultModule;
+    }
+
+    const wrapper = defineComponent({
+        name: `ThemePage(${name})`,
+        inheritAttrs: false,
+        setup(_, { attrs, slots }) {
+            return () => {
+                const activeOverride = getPageOverride(name);
+                if (!activeOverride) {
+                    return h(defaultPage, attrs, slots);
+                }
+
+                return h(
+                    ThemeBoundary,
+                    { label: `pages.${name}` },
+                    {
+                        default: () => h(activeOverride, attrs, slots),
+                        fallback: () => h(defaultPage, attrs, slots),
+                    },
+                );
+            };
+        },
+    });
+
+    if (defaultPage && Object.prototype.hasOwnProperty.call(defaultPage, 'layout')) {
+        wrapper.layout = defaultPage.layout;
+    }
+
+    return wrapper;
+};
 
 const startApp = () => createInertiaApp({
     title: (title) => (title ? `${title} - ${appName()}` : appName()),
-    resolve: (name) =>
-        resolvePageComponent(
-            `./Pages/${name}.vue`,
-            import.meta.glob('./Pages/**/*.vue'),
-        ),
+    resolve: async (name) => {
+        const defaultModule = await resolvePageComponent(`./Pages/${name}.vue`, pageModules);
+        return wrapPageWithThemeOverride(name, defaultModule);
+    },
     setup({ el, App, props, plugin }) {
         syncSessionTokens(props?.initialPage?.props);
 
-        const app = createApp({ render: () => h(App, props) })
+        const vueApp = createApp({ render: () => h(App, props) })
             .use(plugin)
             .use(pinia)
             .use(ZiggyVue)
-            .use(i18n)
-            .mount(el);
+            .use(i18n);
+
+        runThemeSetup(vueApp, pinia);
+
+        const mounted = vueApp.mount(el);
 
         // What this browser remembers (theme, language, collapsed menus),
         // read after mounting so the first paint waits for nothing.
         usePanelStore(pinia).hydrate();
 
-        return app;
+        return mounted;
     },
     progress: {
         color: '#4B5563',
     },
 });
 
-// The language in use is loaded before mounting — the panel would otherwise
-// paint its keys instead of its text. It is one small chunk, or an IndexedDB
-// read on a repeat visit; English (the fallback) comes with it.
-initI18n().finally(startApp);
+// Load the active language and any uploadable theme bundle in parallel before
+// mounting so the first render paints translated text and theme layouts/pages.
+const initialThemeProps = readInitialThemeProps();
+Promise.allSettled([
+    initI18n(),
+    bootThemeRuntime(initialThemeProps, pinia),
+]).finally(startApp);
