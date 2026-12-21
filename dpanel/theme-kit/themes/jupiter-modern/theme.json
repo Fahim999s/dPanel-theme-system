@@ -1,10 +1,10 @@
 {
     "id": "jupiter-modern",
     "name": "Jupiter Modern",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "api": 1,
     "panel": ">=0.7.0",
-    "description": "cPanel Jupiter-inspired modern hosting theme with an icon-grid dashboard, live account statistics sidebar, crisp indigo/cyan/emerald palette, and full Light & Dark mode support.",
+    "description": "Full-panel cPanel Jupiter / WHMCS-style theme covering Admin, Reseller and User sectors, signature midnight-navy shell, custom Login & Legal layouts, global full-panel skinning, and auto-discovered page overrides.",
     "author": "Fahim999s",
     "license": "MIT",
     "screenshot": "screenshot.jpg",
@@ -15,8 +15,12 @@
     },
     "provides": [
         "skin",
-        "layouts.authenticated",
+        "layouts.admin",
+        "layouts.reseller",
+        "layouts.user",
         "layouts.guest",
-        "pages.dashboard"
+        "layouts.legal",
+        "pages.dashboard",
+        "pages.*"
     ]
 }

@@ -7,12 +7,21 @@ const BROKEN_STORAGE_KEY = 'dpanel-broken-themes:v1';
 
 /**
  * Friendly aliases for common Inertia page names so theme authors can write
- * `pages: { dashboard: MyDashboard }` or `pages: { 'Dashboard/Dashboard': MyDashboard }`.
+ * either `pages: { dashboard: MyDashboard }` OR exact Inertia paths like
+ * `pages: { 'Dashboard/Dashboard': MyDashboard, 'Websites/List': MySites }`.
  */
 export const PAGE_ALIASES = {
     dashboard: 'Dashboard/Dashboard',
+    admin: 'Users/Manage',
+    reseller: 'Reseller/ResellerPanel',
+    userpanel: 'Users/IndividualUserPanel',
     login: 'Auth/Login',
+    register: 'Auth/Register',
+    profile: 'Profile/Edit',
+    appearance: 'Settings/Appearance/Index',
 };
+
+const LAYOUT_KEYS = ['authenticated', 'admin', 'reseller', 'user', 'guest', 'legal'];
 
 export const themeRegistry = reactive({
     activeSlug: 'default',
@@ -35,10 +44,50 @@ export function bindThemePinia(pinia) {
     piniaInstance = pinia;
 }
 
+export function resolveRoleSector(roles = [], hasUser = false) {
+    const list = Array.isArray(roles) ? roles : [];
+    if (list.includes('admin') || list.includes('superadmin')) return 'admin';
+    if (list.includes('reseller')) return 'reseller';
+    return hasUser ? 'user' : 'guest';
+}
+
 export function normalizePageKey(key) {
-    const clean = String(key || '').trim();
+    const clean = String(key || '').trim().replace(/^\/+|\.vue$/gi, '');
     if (!clean) return '';
     return PAGE_ALIASES[clean.toLowerCase()] || clean;
+}
+
+/**
+ * WHMCS-style auto-discovery helper: pass the result of
+ * `import.meta.glob('./pages/**\/*.vue', { eager: true })` (or lazy glob)
+ * and every file under `src/pages/<Folder>/<Page>.vue` automatically maps to
+ * dPanel's exact Inertia page component name `<Folder>/<Page>`.
+ */
+export function collectPages(globModules, prefix = './pages/') {
+    const pages = {};
+    if (!globModules || typeof globModules !== 'object') {
+        return pages;
+    }
+
+    const normalizedPrefix = String(prefix || './pages/').replace(/\/?$/, '/');
+    for (const [rawPath, mod] of Object.entries(globModules)) {
+        let key = rawPath;
+        const idx = key.indexOf(normalizedPrefix);
+        if (idx !== -1) {
+            key = key.slice(idx + normalizedPrefix.length);
+        } else {
+            key = key.replace(/^\.?\/*pages\//i, '');
+        }
+        key = key.replace(/\.vue$/i, '');
+        if (!key) continue;
+
+        const target = typeof mod === 'function' ? mod : (mod?.default ?? mod);
+        if (target) {
+            pages[key] = target;
+        }
+    }
+
+    return pages;
 }
 
 export function isMarkedBroken(slug, release) {
@@ -103,11 +152,10 @@ export function registerThemeDefinition(def) {
 
     const layouts = {};
     if (def.layouts && typeof def.layouts === 'object') {
-        if (def.layouts.authenticated) {
-            layouts.authenticated = markRaw(def.layouts.authenticated);
-        }
-        if (def.layouts.guest) {
-            layouts.guest = markRaw(def.layouts.guest);
+        for (const key of LAYOUT_KEYS) {
+            if (def.layouts[key]) {
+                layouts[key] = markRaw(def.layouts[key]);
+            }
         }
     }
 
@@ -115,9 +163,8 @@ export function registerThemeDefinition(def) {
     if (def.pages && typeof def.pages === 'object') {
         Object.entries(def.pages).forEach(([key, comp]) => {
             const normalized = normalizePageKey(key);
-            if (normalized && comp) {
-                pages[normalized] = markRaw(comp);
-            }
+            if (!normalized || !comp) return;
+            pages[normalized] = typeof comp === 'function' ? comp : markRaw(comp);
         });
     }
 
@@ -143,10 +190,56 @@ export function getLayoutOverride(name) {
     return themeRegistry.layouts[name] || null;
 }
 
+/**
+ * Resolve authenticated layout by user sector:
+ *   layouts[sector] ('admin' | 'reseller' | 'user') -> layouts.authenticated -> null (default)
+ */
+export function getAuthenticatedLayoutOverride(sector) {
+    if (themeRegistry.status !== 'ready') return null;
+    if (sector && ['admin', 'reseller', 'user'].includes(sector) && themeRegistry.layouts[sector]) {
+        return themeRegistry.layouts[sector];
+    }
+    return themeRegistry.layouts.authenticated || null;
+}
+
 export function getPageOverride(inertiaComponentName) {
     if (themeRegistry.status !== 'ready') return null;
     const normalized = normalizePageKey(inertiaComponentName);
     return themeRegistry.pages[normalized] || null;
+}
+
+/**
+ * Resolve an eager Vue component OR an async factory `() => Promise<Module>`
+ * registered for a given Inertia page name. Caches resolved component in place.
+ */
+export async function resolvePageOverride(inertiaComponentName) {
+    const entry = getPageOverride(inertiaComponentName);
+    if (!entry) return null;
+
+    const isAsyncFactory = typeof entry === 'function'
+        && !entry.render
+        && !entry.setup
+        && !entry.template;
+
+    if (!isAsyncFactory) {
+        return entry;
+    }
+
+    try {
+        const mod = await entry();
+        const component = mod?.default ?? mod;
+        if (!component) return null;
+        const normalized = normalizePageKey(inertiaComponentName);
+        const raw = markRaw(component);
+        themeRegistry.pages[normalized] = raw;
+        return raw;
+    } catch (error) {
+        triggerThemeFallback(`Failed loading theme page "${inertiaComponentName}": ${error?.message || error}`, {
+            slug: themeRegistry.activeSlug,
+            release: themeRegistry.release,
+        });
+        return null;
+    }
 }
 
 function reportThemeFailure(slug, reason) {

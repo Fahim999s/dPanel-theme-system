@@ -176,8 +176,13 @@ const confirmDelete = async () => {
 const capabilityLabel = (cap) => {
     if (cap === 'skin') return t('appearance.capSkin');
     if (cap === 'layouts.authenticated') return t('appearance.capLayout');
+    if (cap === 'layouts.admin') return t('appearance.capAdminLayout');
+    if (cap === 'layouts.reseller') return t('appearance.capResellerLayout');
+    if (cap === 'layouts.user') return t('appearance.capUserLayout');
     if (cap === 'layouts.guest') return t('appearance.capGuest');
+    if (cap === 'layouts.legal') return t('appearance.capLegal');
     if (cap === 'pages.dashboard') return t('appearance.capDashboard');
+    if (cap === 'pages.*') return t('appearance.capAllPages');
     if (cap.startsWith('pages.')) return `${t('appearance.capPage')}: ${cap.slice(6)}`;
     return cap;
 };

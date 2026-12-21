@@ -1,15 +1,19 @@
-# Jupiter Modern — dPanel Custom Theme
+# Jupiter Modern v2.0 — Full-Panel dPanel Theme
 
-A cPanel Jupiter-inspired modern hosting theme built strictly with dPanel Theme API v1 (`docs/theme-development.md`).
+A WHMCS / cPanel Jupiter-inspired **full-panel** theme covering **Admin**, **Reseller**, **User**, **Login/Auth**, and **Legal** sectors plus full-panel styling across all 132+ pages.
 
 ## Features
 
-- **Skin (`theme.css`)**: Indigo + Cyan + Emerald palette mapped onto dPanel's `--dp-*` tokens for both **Light** and **Dark** modes.
-- **Authenticated Layout**: Slim collapsible left sidebar, sticky topbar with gradient brand bar, `Ctrl+K` / `⌘K` Quick Jump palette, live notifications dropdown, language switch, and profile menu.
-- **Guest Layout**: Split hosting login shell with ambient Indigo/Cyan/Emerald hero and Light/Dark support.
-- **Dashboard Override (`pages.dashboard`)**: cPanel Jupiter 2-column layout with collapsible icon-grid tool categories, instant tool filter, General Information card, Account Statistics progress bars, and Admin Server Load & Services panel.
+- **Full-Panel Skin (`theme.css`)**: Customizes `--dp-surface`, `--dp-slate-*`, `--dp-indigo-*`, `--dp-cyan-*`, `--dp-emerald-*`, `--dp-radius-*`, `--dp-shadow-*`, tables, and form inputs across every page (Light & Dark).
+- **3 Sector Layouts + Login & Legal**:
+  - `AdminLayout.vue` (Indigo + Cyan Admin Console)
+  - `ResellerLayout.vue` (Violet + Amber Reseller Hub)
+  - `UserLayout.vue` (Emerald + Cyan Client Portal)
+  - `GuestLayout.vue` (Split Hosting Login)
+  - `LegalLayout.vue` (Privacy Policy & Terms)
+- **WHMCS-Style Page Overrides (`src/pages/**`)**: Auto-discovered via `window.DPanel.helpers.collectPages()`. Includes `Dashboard/Dashboard.vue`, `Reseller/ResellerPanel.vue`, and `Users/IndividualUserPanel.vue` — drop any other `<Folder>/<Page>.vue` from `docs/theme-pages.md` to redesign it from scratch.
 
-## Build & Pack `.zip`
+## Install Method 1 — Upload `.zip` (Settings → Appearance)
 
 ```bash
 cd dpanel/theme-kit/themes/jupiter-modern
@@ -17,4 +21,15 @@ npm install
 npm run pack
 ```
 
-Upload `release/jupiter-modern-1.0.0.zip` in dPanel under **System → Appearance** (Admin account).
+Upload `release/jupiter-modern-2.0.0.zip` in **System → Appearance**.
+
+## Install Method 2 — WHMCS-Style Direct Folder Drop
+
+Build and copy the folder into `dpanel/storage/app/themes/jupiter-modern/`, then open **System → Appearance** — dPanel auto-discovers it immediately!
+
+```bash
+cd dpanel/theme-kit/themes/jupiter-modern
+npm install && npm run build
+mkdir -p ../../../storage/app/themes/jupiter-modern
+cp -r theme.json screenshot.jpg dist ../../../storage/app/themes/jupiter-modern/
+```

@@ -8,6 +8,9 @@ import DropdownLink from '@/Components/DropdownLink.vue';
 import FloatingTaskQueue from '@/Components/FloatingTaskQueue.vue';
 import Modal from '@/Components/Modal.vue';
 import LanguageSwitch from '@/Components/i18n/LanguageSwitch.vue';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import GuestLayout from '@/Layouts/GuestLayout.vue';
+import LegalLayout from '@/Layouts/LegalLayout.vue';
 import ColorModeToggle from '@/Layouts/components/ColorModeToggle.vue';
 import ImpersonationBanner from '@/Layouts/components/ImpersonationBanner.vue';
 import SidebarNav from '@/Layouts/components/SidebarNav.vue';
@@ -23,15 +26,17 @@ import {
 } from './composables';
 import {
     THEME_API_VERSION,
+    collectPages,
     registerThemeDefinition,
+    resolveRoleSector,
     themeRegistry,
     triggerThemeFallback,
 } from './registry';
 
 /**
- * Expose `window.DPanel` SDK so pre-built IIFE theme bundles can share the
- * panel's exact Vue, Inertia, vue-i18n, reusable widgets and composables
- * without bundling a second copy of Vue or relying on hashed Vite chunks.
+ * Expose `window.DPanel` SDK so pre-built theme bundles can share the panel's
+ * Vue, Inertia, vue-i18n, layout resolvers, optional widgets, composables, and
+ * WHMCS-style page auto-discovery helpers without bundling a second Vue copy.
  */
 export function installThemeSdk() {
     if (typeof window === 'undefined') return null;
@@ -50,6 +55,11 @@ export function installThemeSdk() {
         }),
         i18n: Object.freeze({
             useI18n,
+        }),
+        layouts: Object.freeze({
+            AuthenticatedLayout,
+            GuestLayout,
+            LegalLayout,
         }),
         components: Object.freeze({
             ApplicationLogo,
@@ -70,6 +80,10 @@ export function installThemeSdk() {
             useColorMode,
             usePanelAuth,
             usePanelNotifications,
+        }),
+        helpers: Object.freeze({
+            collectPages,
+            resolveRoleSector,
         }),
         registerTheme(definition) {
             try {

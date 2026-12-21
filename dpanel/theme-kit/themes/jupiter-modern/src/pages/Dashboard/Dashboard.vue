@@ -2,7 +2,8 @@
 import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
-import AuthenticatedLayout from '../layouts/AuthenticatedLayout.vue';
+
+const { AuthenticatedLayout } = window.DPanel.layouts;
 
 const props = defineProps({
     dashboardStats: { type: Object, default: null },

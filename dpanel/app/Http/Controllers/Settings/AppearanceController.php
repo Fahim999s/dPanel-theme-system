@@ -27,6 +27,7 @@ class AppearanceController extends Controller
     public function index(Request $request): Response
     {
         $this->manager->ensureBuiltinDefault();
+        $this->manager->syncFromDisk();
 
         $user = $request->user();
         $isAdmin = $user->hasRole('admin');

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
-import AuthenticatedLayout from '../layouts/AuthenticatedLayout.vue';
+import AuthenticatedLayout from '../../layouts/AuthenticatedLayout.vue';
 
 const { t } = useI18n();
 const { usePanelMenu, usePanelRoute, usePanelAuth } = window.DPanel.composables;

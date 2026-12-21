@@ -110,11 +110,16 @@ export function usePanelAuth() {
     const roles = computed(() => page.props.auth?.roles ?? []);
     const permissions = computed(() => page.props.auth?.permissions ?? []);
     const impersonation = computed(() => page.props.auth?.impersonation ?? null);
+    const sector = computed(() => {
+        if (roles.value.includes('admin') || roles.value.includes('superadmin')) return 'admin';
+        if (roles.value.includes('reseller')) return 'reseller';
+        return user.value ? 'user' : 'guest';
+    });
 
     const hasRole = (role) => roles.value.includes(role);
     const hasPermission = (permission) => permissions.value.includes(permission);
 
-    return { user, roles, permissions, impersonation, hasRole, hasPermission };
+    return { user, roles, permissions, impersonation, sector, hasRole, hasPermission };
 }
 
 /**

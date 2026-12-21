@@ -68,6 +68,139 @@ class ThemeManager
     }
 
     /**
+     * WHMCS-style folder auto-discovery: scans `storage/app/themes/<slug>/` for
+     * valid theme folders containing `theme.json` and built entry files, registers
+     * newly dropped folders in the `themes` table, and refreshes metadata/checksum
+     * whenever a folder was rebuilt on disk.
+     */
+    public function syncFromDisk(): int
+    {
+        $root = $this->themesRoot();
+        if (! is_dir($root)) {
+            return 0;
+        }
+
+        $realRoot = realpath($root);
+        if ($realRoot === false) {
+            return 0;
+        }
+
+        $synced = 0;
+        $entries = @scandir($realRoot) ?: [];
+
+        foreach ($entries as $dirName) {
+            if ($dirName === '.' || $dirName === '..' || str_starts_with($dirName, '.') || $dirName === Theme::BUILTIN_DEFAULT) {
+                continue;
+            }
+            if (! preg_match('/^[a-z0-9][a-z0-9-]{1,62}$/', $dirName)) {
+                continue;
+            }
+
+            $dirPath = $realRoot.DIRECTORY_SEPARATOR.$dirName;
+            if (is_link($dirPath) || ! is_dir($dirPath)) {
+                continue;
+            }
+
+            $realDir = realpath($dirPath);
+            if ($realDir === false || ! str_starts_with($realDir, rtrim($realRoot, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR)) {
+                continue;
+            }
+
+            $manifestPath = $realDir.DIRECTORY_SEPARATOR.'theme.json';
+            if (is_link($manifestPath) || ! is_file($manifestPath) || filesize($manifestPath) > ThemeManifest::MAX_BYTES) {
+                continue;
+            }
+
+            try {
+                $manifestJson = (string) file_get_contents($manifestPath);
+                $manifest = ThemeManifest::parse($manifestJson, (string) config('app.version', ''));
+            } catch (\Throwable) {
+                continue;
+            }
+
+            if ($manifest->id !== $dirName) {
+                continue;
+            }
+
+            $watchedPaths = [$manifestPath];
+            $validFiles = true;
+            foreach (array_filter([$manifest->entryCss, $manifest->entryJs, $manifest->screenshot]) as $rel) {
+                $candidate = $realDir.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $rel);
+                $resolved = is_link($candidate) ? false : realpath($candidate);
+                if ($resolved === false || ! is_file($resolved) || ! str_starts_with($resolved, rtrim($realDir, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR)) {
+                    $validFiles = false;
+                    break;
+                }
+                $watchedPaths[] = $resolved;
+            }
+
+            if (! $validFiles) {
+                continue;
+            }
+
+            $hashCtx = hash_init('sha256');
+            $latestMtime = 0;
+            foreach ($watchedPaths as $filePath) {
+                hash_update($hashCtx, basename($filePath)."\0");
+                hash_update_file($hashCtx, $filePath);
+                $mtime = (int) (@filemtime($filePath) ?: 0);
+                if ($mtime > $latestMtime) {
+                    $latestMtime = $mtime;
+                }
+            }
+            $diskChecksum = hash_final($hashCtx);
+
+            $existing = Theme::query()->where('slug', $manifest->id)->first();
+            if ($existing) {
+                if ($existing->isBuiltinDefault()) {
+                    continue;
+                }
+                $needsRefresh = $existing->version !== $manifest->version
+                    || $existing->name !== $manifest->name
+                    || $existing->manifest != $manifest->raw
+                    || $existing->checksum === null
+                    || ($latestMtime > (int) ($existing->updated_at?->timestamp ?? 0) + 1);
+
+                if ($needsRefresh) {
+                    $existing->forceFill([
+                        'name' => $manifest->name,
+                        'version' => $manifest->version,
+                        'description' => $manifest->description,
+                        'author' => $manifest->author,
+                        'homepage' => $manifest->homepage,
+                        'api_version' => $manifest->api,
+                        'manifest' => $manifest->raw,
+                        'checksum' => $diskChecksum,
+                        'last_error' => null,
+                        'last_error_at' => null,
+                    ])->save();
+                    $synced++;
+                }
+
+                continue;
+            }
+
+            Theme::query()->create([
+                'slug' => $manifest->id,
+                'name' => $manifest->name,
+                'version' => $manifest->version,
+                'description' => $manifest->description,
+                'author' => $manifest->author,
+                'homepage' => $manifest->homepage,
+                'api_version' => $manifest->api,
+                'manifest' => $manifest->raw,
+                'checksum' => $diskChecksum,
+                'is_builtin' => false,
+                'is_default' => false,
+                'enabled' => true,
+            ]);
+            $synced++;
+        }
+
+        return $synced;
+    }
+
+    /**
      * Install a new theme or update an existing theme with the same `id` from a `.zip`.
      *
      * @return array{theme: Theme, updated: bool}

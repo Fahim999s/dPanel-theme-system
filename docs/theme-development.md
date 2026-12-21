@@ -4,21 +4,26 @@ dPanel includes an uploadable `.zip` theme system under **Settings → Appearanc
 
 ---
 
-## 1. How Themes Work (Three Levels)
+## 1. How Themes Work (Full-Panel WHMCS-Style Freedom)
 
-A single theme package can use any combination of three optional layers (at least one of `entry.css` or `entry.js` is required):
+A theme has **complete design freedom** over the entire panel while Laravel's backend (controllers, routes, APIs, auth, business logic) stays untouched. You can combine any of these layers (at least `entry.css` or `entry.js` is required):
 
 | Layer | Provided by | What it changes |
 |---|---|---|
-| **Skin (CSS)** | `entry.css` (`dist/theme.css`) | Overrides dPanel's `--dp-*` Tailwind colour/font tokens and adds custom CSS to re-skin all 400+ panel pages without editing page templates. |
-| **Layouts (Vue)** | `entry.js` (`layouts.authenticated`, `layouts.guest`) | Replaces the authenticated shell (sidebar, topbar, footer) and/or the public login/auth shell (`GuestLayout`). |
-| **Page Overrides (Vue)** | `entry.js` (`pages.dashboard`, `pages.*`) | Replaces specific Inertia pages (for example, a cPanel-style icon-grid dashboard via `pages.dashboard`) while keeping all other panel pages untouched. |
+| **Full-Panel Skin (CSS)** | `entry.css` (`dist/theme.css`) | Overrides `--dp-surface` (`bg-white`), all 16 `--dp-*` colour palettes, `--dp-radius-*`, `--dp-shadow-*`, `--dp-font-sans`, `--dp-font-mono`, and role/page CSS hooks (`html[data-dp-role]`, `html[data-dp-page]`). |
+| **Sector & Shell Layouts (Vue)** | `entry.js` (`layouts.admin`, `layouts.reseller`, `layouts.user`, `layouts.authenticated`, `layouts.guest`, `layouts.legal`) | Replaces the shell (header, sidebar, footer) per role sector (**Admin**, **Reseller**, **User**) plus Login/Auth (`guest`) and Privacy/Terms (`legal`). |
+| **WHMCS-Style Page Overrides (Vue)** | `entry.js` (`pages` via `src/pages/<Folder>/<Page>.vue`) | Replaces **any or all of dPanel's 132+ Inertia pages** with 100% custom HTML/Vue/CSS — zero forced design system. Un-overridden pages automatically fall back to `default`. See [Theme Page Override Catalog](theme-pages.md). |
+
+### Two Ways to Install a Theme
+
+1. **Upload `.zip` in Settings → Appearance** (Admin account): validates via `ThemePackageInspector` and installs into `storage/app/themes/<slug>/`.
+2. **WHMCS-Style Direct Folder Drop**: place any built theme folder (containing `theme.json` + `dist/`) directly in `dpanel/storage/app/themes/<slug>/` and open **Settings → Appearance** — dPanel automatically discovers it (`ThemeManager::syncFromDisk()`), and rebuilding the folder in place automatically refreshes its `{version}-{checksum8}` release tag.
 
 ---
 
 ## 2. Quick Start with the Starter Kit
 
-A ready-to-build starter kit lives in `dpanel/theme-kit/`.
+A ready-to-build starter kit lives in `dpanel/theme-kit/`, and a full-panel reference theme (`jupiter-modern`) lives in `dpanel/theme-kit/themes/jupiter-modern/`.
 
 ```bash
 cp -r dpanel/theme-kit my-theme
@@ -30,7 +35,7 @@ npm run pack
 What this does:
 1. `npm run build` compiles `src/index.js` + `src/theme.css` with Vite (IIFE library mode) into `dist/theme.js` and `dist/theme.css`, sharing dPanel's Vue, Inertia, and `vue-i18n` runtimes via `window.DPanel`.
 2. `scripts/pack.mjs` validates `theme.json`, checks for forbidden files, and builds `release/<id>-<version>.zip` using Node's built-in `zlib` (no external `zip` binary needed; works on Linux, macOS, Windows, and Termux).
-3. Sign in to dPanel as an **Admin**, open **System → Appearance**, upload the `.zip`, and click **Use this theme**.
+3. Sign in to dPanel as an **Admin**, open **System → Appearance**, upload the `.zip` (or copy `theme.json` + `dist/` directly into `dpanel/storage/app/themes/<id>/`), and click **Use this theme**.
 
 ---
 
@@ -43,7 +48,7 @@ What this does:
 ```text
 aurora-1.0.0.zip
 ├── theme.json            # Required manifest (<= 64 KB)
-├── screenshot.png        # Optional preview card image (<= 1 MB, recommended 1200x750)
+├── screenshot.jpg        # Optional preview card image (<= 1 MB, recommended 1200x750)
 ├── dist/
 │   ├── theme.css         # Optional stylesheet (Skin)
 │   ├── theme.js          # Optional pre-built IIFE JS bundle (Layouts / Pages)
@@ -56,16 +61,16 @@ aurora-1.0.0.zip
 
 ```json
 {
-  "id": "aurora-glass",
-  "name": "Aurora Glass",
-  "version": "1.0.0",
+  "id": "jupiter-modern",
+  "name": "Jupiter Modern",
+  "version": "2.0.0",
   "api": 1,
   "panel": ">=0.7.0",
-  "description": "A calm glass-style theme with an icon-grid dashboard.",
+  "description": "Full-panel hosting theme covering Admin, Reseller, User, Login and Legal.",
   "author": "Your Name",
   "homepage": "https://example.com",
   "license": "MIT",
-  "screenshot": "screenshot.png",
+  "screenshot": "screenshot.jpg",
   "color_modes": ["light", "dark"],
   "entry": {
     "css": "dist/theme.css",
@@ -73,9 +78,13 @@ aurora-1.0.0.zip
   },
   "provides": [
     "skin",
-    "layouts.authenticated",
+    "layouts.admin",
+    "layouts.reseller",
+    "layouts.user",
     "layouts.guest",
-    "pages.dashboard"
+    "layouts.legal",
+    "pages.dashboard",
+    "pages.*"
   ]
 }
 ```
@@ -94,27 +103,25 @@ aurora-1.0.0.zip
 | `screenshot` | No | Safe relative path to a `png`, `jpg`, `jpeg`, `webp`, `gif`, or `avif` image (<= 1 MB). |
 | `color_modes` | No | Non-empty list of `"light"` and/or `"dark"`. Defaults to `["light", "dark"]`. |
 | `entry` | Yes | Object with optional `css` (`.css`) and/or `js` (`.js`/`.mjs`) relative paths. At least one must be provided and must exist in the `.zip`. |
-| `provides` | No | Capabilities shown as badges on the Appearance page: `"skin"`, `"layouts.authenticated"`, `"layouts.guest"`, `"pages.dashboard"`, or `"pages.<ComponentName>"`. |
+| `provides` | No | Capabilities shown as badges on the Appearance page: `"skin"`, `"layouts.authenticated"`, `"layouts.admin"`, `"layouts.reseller"`, `"layouts.user"`, `"layouts.guest"`, `"layouts.legal"`, `"pages.dashboard"`, `"pages.*"`, or `"pages.<ComponentName>"`. |
 
 ---
 
-## 4. Design Tokens & Styling (`theme.css`)
+## 4. Design Tokens, Surface/Radius/Shadow & DOM Hooks (`theme.css`)
 
-dPanel maps all 16 Tailwind colour families used across the panel to CSS custom properties defined in `dpanel/resources/css/theme-tokens.css`.
+dPanel exposes CSS custom properties in `dpanel/resources/css/theme-tokens.css` so a single `theme.css` can re-skin every un-overridden page cleanly:
 
-### Colour token format (RGB channels)
-
-Every colour variable stores **space-separated RGB channels** (`R G B`) so Tailwind opacity modifiers such as `bg-slate-900/60` and `border-indigo-500/40` continue to work automatically.
-
-Supported palettes (shades `50`, `100`, `200`, `300`, `400`, `500`, `600`, `700`, `800`, `900`, `950`):
-
-- Neutrals: `slate`, `gray`
-- Accents & status: `blue`, `indigo`, `violet`, `purple`, `sky`, `cyan`, `teal`, `emerald`, `green`, `amber`, `orange`, `red`, `rose`, `pink`
-
-Typography & branding variables:
-
-- `--dp-font-sans` — primary sans-serif font family (default: `'Figtree'`).
-- `--brand-color` — set by **Settings → Branding** on `<html>` (read-only signal you can respect for scrollbars or accent bars).
+- **Surface background:** `--dp-surface` (RGB channels, default `255 255 255`) — controls all `bg-white` cards/surfaces across 126+ pages while keeping `text-white` crisp `#ffffff` on buttons/badges.
+- **16 Tailwind colour palettes** (RGB channels `R G B`, shades `50`–`950` so `/opacity` modifiers work):
+  - Neutrals: `slate`, `gray`
+  - Accents & status: `blue`, `indigo`, `violet`, `purple`, `sky`, `cyan`, `teal`, `emerald`, `green`, `amber`, `orange`, `red`, `rose`, `pink`
+- **Border radius scale:** `--dp-radius-sm`, `--dp-radius`, `--dp-radius-md`, `--dp-radius-lg`, `--dp-radius-xl`, `--dp-radius-2xl`, `--dp-radius-3xl`.
+- **Box shadow scale:** `--dp-shadow-sm`, `--dp-shadow`, `--dp-shadow-md`, `--dp-shadow-lg`, `--dp-shadow-xl`, `--dp-shadow-2xl`.
+- **Typography & branding:** `--dp-font-sans` (default `'Figtree'`), `--dp-font-mono`, and `--brand-color` (set by **Settings → Branding**).
+- **Live DOM attributes on `<html>`** (updated on first paint & every Inertia visit):
+  - `data-dp-theme="<slug>"`
+  - `data-dp-role="admin|reseller|user|guest"`
+  - `data-dp-page="<Inertia component name, e.g. Websites/List>"`
 
 ### Example `src/theme.css`
 
@@ -123,21 +130,26 @@ Typography & branding variables:
 @tailwind utilities;
 
 :root {
+    --dp-surface: 255 255 255;
     --dp-font-sans: 'Inter';
-    --dp-slate-50: 250 250 252;
-    --dp-slate-100: 244 244 248;
+    --dp-radius-2xl: 0.75rem;
     --dp-indigo-600: 14 165 233;
 }
 
 .dark {
+    --dp-surface: 14 21 40;
     --dp-slate-900: 11 16 30;
     --dp-slate-950: 5 8 18;
+}
+
+html[data-dp-role="reseller"] {
+    --dp-indigo-600: 124 58 237;
 }
 ```
 
 ### Important Tailwind rules
 
-1. **Always use `dpanel/theme-kit/tailwind-preset.js`** in your theme's `tailwind.config.js`. It configures `darkMode: 'class'`, shares the exact `--dp-*` colour mapping, and sets **`corePlugins: { preflight: false }`** so your theme CSS never resets dPanel's built-in base styles or form controls.
+1. **Always use `dpanel/theme-kit/tailwind-preset.js`** in your theme's `tailwind.config.js`. It configures `darkMode: 'class'`, shares the exact `--dp-*` tokens, and sets **`corePlugins: { preflight: false }`** so your theme CSS never resets dPanel's built-in base styles or form controls.
 2. **Never include `@tailwind base;`** in `theme.css` — only `@tailwind components;` and `@tailwind utilities;`.
 3. **Single color-mode themes:** If `theme.json` sets `"color_modes": ["dark"]` (or `["light"]`), dPanel temporarily locks `<html class="dark">` while your theme is active and hides the light/dark toggle — **without overwriting `localStorage['dpanel-theme']`**. When the user switches back to `default`, their personal light/dark choice is preserved.
 
@@ -172,37 +184,38 @@ build: {
 }
 ```
 
-With this configuration, your Vue SFCs can use normal ES imports (`import { ref, computed } from 'vue'`, `import { Link, Head } from '@inertiajs/vue3'`, `import { useI18n } from 'vue-i18n'`).
+### 5.2 `DPanel.registerTheme(definition)` & WHMCS-Style Page Auto-Discovery
 
-### 5.2 `DPanel.registerTheme(definition)`
-
-Every `entry.js` bundle must synchronously call `window.DPanel.registerTheme(...)` when evaluated (within 5 seconds):
+Drop any `.vue` file at `src/pages/<Folder>/<Page>.vue` (see [docs/theme-pages.md](theme-pages.md) for all 132+ pages and their exact backend props) and wire everything with one call:
 
 ```js
+const pages = window.DPanel.helpers.collectPages(
+    import.meta.glob('./pages/**/*.vue', { eager: true }),
+);
+
 window.DPanel.registerTheme({
-    id: 'aurora-glass',        // Must match theme.json "id"
+    id: 'jupiter-modern',      // Must match theme.json "id"
     api: 1,                    // Must match window.DPanel.apiVersion
     layouts: {
-        authenticated: MyAppLayout,   // Optional: replaces AuthenticatedLayout
-        guest: MyGuestLayout,         // Optional: replaces GuestLayout (Login/Auth)
+        admin: AdminLayout,    // Optional: Admin / Superadmin sector
+        reseller: ResellerLayout, // Optional: Reseller sector
+        user: UserLayout,      // Optional: General User sector
+        authenticated: BaseLayout, // Fallback for any signed-in sector
+        guest: GuestLayout,    // Login, Register, 2FA, Password Reset
+        legal: LegalLayout,    // Privacy Policy, Terms & Conditions
     },
-    pages: {
-        dashboard: MyDashboardPage,   // Optional: alias for 'Dashboard/Dashboard'
-        // 'Websites/Index': MySites, // Any Inertia page component name works too
-    },
-    setup({ app, pinia }) {           // Optional: runs once before Vue mounts
-        // app.component('MyBadge', MyBadge);
-    },
+    pages,                     // Overrides ANY matching Inertia page!
+    setup({ app, pinia }) {},  // Optional hook before Vue mounts
 });
 ```
 
-Built-in page aliases:
-- `dashboard` → `Dashboard/Dashboard`
-- `login` → `Auth/Login`
+Built-in page aliases: `dashboard` → `Dashboard/Dashboard`, `admin` → `Users/Manage`, `reseller` → `Reseller/ResellerPanel`, `userPanel` → `Users/IndividualUserPanel`, `login` → `Auth/Login`, `register` → `Auth/Register`, `profile` → `Profile/Edit`, `appearance` → `Settings/Appearance/Index`.
 
-### 5.3 Reusable `DPanel.components`
+### 5.3 Reusable `DPanel.layouts`, `DPanel.components` & `DPanel.helpers`
 
-Access via `const { SidebarNav, TopbarProfileMenu, ... } = window.DPanel.components;`:
+- **`DPanel.layouts`**: `{ AuthenticatedLayout, GuestLayout, LegalLayout }` — active theme resolvers so an overridden page can wrap itself in the active sector layout (or skip layouts entirely for a 100% standalone page).
+- **`DPanel.helpers`**: `{ collectPages(globModules, prefix?), resolveRoleSector(roles, hasUser) }`.
+- **`DPanel.components`** (all optional):
 
 | Component | Purpose |
 |---|---|
@@ -222,17 +235,17 @@ Access via `const { usePanelMenu, usePanelRoute, ... } = window.DPanel.composabl
 
 | Composable | Returned API |
 |---|---|
-| `usePanelRoute()` | `{ panelRoute(name, params?), panelToken, isRouteActive(routeName) }` — automatically prepends the active `/dpt{token}` prefix! Always use `panelRoute()` instead of hardcoding `/dashboard` or `/websites`. |
-| `usePanelMenu()` | `{ menuItems, visibleMenu, sectionLabel, resolveItemRouteName, isItemActive }` — filtered by the user's roles, permissions, installed features (e.g. Docker), and OS capabilities. |
+| `usePanelRoute()` | `{ panelRoute(name, params?), panelToken, isRouteActive(routeName) }` — automatically prepends `/dpt{token}`! |
+| `usePanelMenu()` | `{ menuItems, visibleMenu, sectionLabel, resolveItemRouteName, isItemActive }` — filtered by roles, permissions, add-ons, and OS capabilities. |
 | `useBranding()` | `{ appName, appVersion, brandColor, logoUrl }` |
 | `useColorMode()` | `{ colorMode, isDark, canToggle, forcedMode, toggle, setMode }` |
-| `usePanelAuth()` | `{ user, roles, permissions, impersonation, hasRole, hasPermission }` |
+| `usePanelAuth()` | `{ user, roles, permissions, impersonation, sector, hasRole, hasPermission }` |
 | `usePanelNotifications(pollMs?)` | `{ notifications, unreadCount, fetchNotifications, markAsRead, markAllAsRead, clearNotifications, startPolling, stopPolling }` |
 
 ### 5.5 Layout slot requirements
 
-- **`layouts.authenticated`** must render `<slot name="header" />` (optional fallback heading when absent) and the default `<slot />` (where every panel page renders). Also include `<ImpersonationBanner />` so admins viewing as a customer can return cleanly.
-- **`layouts.guest`** must render `<slot />` (where `Login`, `Register`, `ForgotPassword`, `TwoFactorChallenge`, etc. render).
+- **`layouts.admin` / `reseller` / `user` / `authenticated`** must render `<slot name="header" />` and the default `<slot />` (plus `<ImpersonationBanner />`).
+- **`layouts.guest`** and **`layouts.legal`** must render `<slot />`.
 
 ---
 

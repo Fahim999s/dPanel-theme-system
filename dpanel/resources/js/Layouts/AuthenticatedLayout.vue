@@ -1,15 +1,24 @@
 <script setup>
 import { computed } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import DefaultAuthenticatedLayout from '@/Layouts/Default/AuthenticatedLayout.vue';
 import ThemeBoundary from '@/theme/ThemeBoundary.vue';
-import { dismissFallbackNotice, getLayoutOverride, themeRegistry } from '@/theme/registry';
+import {
+    dismissFallbackNotice,
+    getAuthenticatedLayoutOverride,
+    resolveRoleSector,
+    themeRegistry,
+} from '@/theme/registry';
 
-const customLayout = computed(() => getLayoutOverride('authenticated'));
+const page = usePage();
+const sector = computed(() => resolveRoleSector(page.props.auth?.roles, Boolean(page.props.auth?.user)));
+const customLayout = computed(() => getAuthenticatedLayoutOverride(sector.value));
+const layoutLabel = computed(() => `layouts.${sector.value}`);
 const showFallbackBanner = computed(() => themeRegistry.status === 'fallback' && !themeRegistry.noticeDismissed);
 </script>
 
 <template>
-    <ThemeBoundary v-if="customLayout" label="layouts.authenticated">
+    <ThemeBoundary v-if="customLayout" :label="layoutLabel">
         <component :is="customLayout" v-bind="$attrs">
             <template v-for="(_, slotName) in $slots" #[slotName]="slotProps">
                 <slot :name="slotName" v-bind="slotProps || {}" />

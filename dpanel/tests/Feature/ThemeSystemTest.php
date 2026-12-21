@@ -255,4 +255,54 @@ class ThemeSystemTest extends TestCase
         $this->assertSame('default', $resolved['slug']);
         $this->assertTrue($resolved['fallback']);
     }
+
+    public function test_whmcs_style_folder_auto_discovery_and_role_page_hooks(): void
+    {
+        $admin = $this->makeUser('admin');
+        $reseller = $this->makeUser('reseller');
+
+        // Drop a built theme folder directly into storage/app/themes/custom-whmcs/ without ZIP upload
+        $folder = $this->themesRoot.'/custom-whmcs';
+        mkdir($folder.'/dist', 0755, true);
+        file_put_contents($folder.'/theme.json', json_encode([
+            'id' => 'custom-whmcs',
+            'name' => 'Custom WHMCS Style',
+            'version' => '2.0.0',
+            'api' => 1,
+            'entry' => ['css' => 'dist/theme.css', 'js' => 'dist/theme.js'],
+            'provides' => ['skin', 'layouts.admin', 'layouts.reseller', 'layouts.user', 'layouts.guest', 'layouts.legal', 'pages.*'],
+        ], JSON_THROW_ON_ERROR));
+        file_put_contents($folder.'/dist/theme.css', ':root { --dp-surface: 250 250 255; }');
+        file_put_contents($folder.'/dist/theme.js', 'window.DPanel.registerTheme({ id: "custom-whmcs", api: 1 });');
+
+        // Also drop an invalid/incomplete folder to ensure syncFromDisk() skips it cleanly
+        mkdir($this->themesRoot.'/broken-folder', 0755, true);
+        file_put_contents($this->themesRoot.'/broken-folder/theme.json', '{invalid json');
+
+        // Opening Settings -> Appearance triggers syncFromDisk() automatically
+        $html = $this->actingInPanel($admin)
+            ->get("/dpt{$this->token}/settings/appearance")
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('data-dp-role="admin"', $html);
+        $this->assertStringContainsString('data-dp-page="Settings/Appearance/Index"', $html);
+        $this->assertStringContainsString('custom-whmcs', $html);
+
+        $theme = Theme::query()->where('slug', 'custom-whmcs')->firstOrFail();
+        $this->assertSame('2.0.0', $theme->version);
+        $this->assertNull(Theme::query()->where('slug', 'broken-folder')->first());
+
+        // Reseller sees data-dp-role="reseller" and can select the auto-discovered theme
+        $resellerHtml = $this->actingInPanel($reseller)
+            ->get("/dpt{$this->token}/settings/appearance")
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('data-dp-role="reseller"', $resellerHtml);
+
+        $this->actingInPanel($reseller)
+            ->patchJson("/dpt{$this->token}/settings/appearance/theme", ['theme' => 'custom-whmcs'])
+            ->assertOk()
+            ->assertJsonPath('theme.slug', 'custom-whmcs');
+    }
 }

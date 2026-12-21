@@ -14,7 +14,7 @@ import { i18n, initI18n } from './i18n';
 import { usePanelStore } from './stores/panel';
 import ThemeBoundary from './theme/ThemeBoundary.vue';
 import { bootThemeRuntime, runThemeSetup, syncThemeColorMode } from './theme/loader';
-import { getPageOverride, themeRegistry } from './theme/registry';
+import { getPageOverride, resolvePageOverride, resolveRoleSector, themeRegistry } from './theme/registry';
 import { installThemeSdk } from './theme/sdk';
 
 // The tab title follows Settings → Branding (shared as `branding.name`).
@@ -126,10 +126,22 @@ let currentUserId = null;
 
 const pinia = createPinia();
 
+const syncThemeContextAttributes = (page) => {
+    if (typeof document === 'undefined' || !page) return;
+    document.documentElement.dataset.dpRole = resolveRoleSector(
+        page.props?.auth?.roles,
+        Boolean(page.props?.auth?.user),
+    );
+    if (page.component) {
+        document.documentElement.dataset.dpPage = String(page.component);
+    }
+};
+
 router.on('navigate', (event) => {
     const page = event.detail.page;
     syncSessionTokens(page.props);
     applyBrandColor(page.props);
+    syncThemeContextAttributes(page);
     if (themeRegistry.status !== 'fallback') {
         syncThemeColorMode(page.props?.theme, pinia);
     }
@@ -152,9 +164,10 @@ installThemeSdk();
 
 const pageModules = import.meta.glob('./Pages/**/*.vue');
 
-const wrapPageWithThemeOverride = (name, defaultModule) => {
+const wrapPageWithThemeOverride = async (name, defaultModule) => {
     const defaultPage = defaultModule?.default ?? defaultModule;
-    if (!getPageOverride(name)) {
+    const resolvedOverride = await resolvePageOverride(name);
+    if (!resolvedOverride) {
         return defaultModule;
     }
 
@@ -164,7 +177,7 @@ const wrapPageWithThemeOverride = (name, defaultModule) => {
         setup(_, { attrs, slots }) {
             return () => {
                 const activeOverride = getPageOverride(name);
-                if (!activeOverride) {
+                if (!activeOverride || typeof activeOverride === 'function') {
                     return h(defaultPage, attrs, slots);
                 }
 

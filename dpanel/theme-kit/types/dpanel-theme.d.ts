@@ -1,6 +1,8 @@
 import type { App, Component, ComputedRef, Ref } from 'vue';
 import type * as VueRuntime from 'vue';
 
+export type PanelSector = 'admin' | 'reseller' | 'user' | 'guest';
+
 export interface PanelMenuItem {
     id?: string;
     section?: string;
@@ -26,21 +28,35 @@ export interface PanelNotification {
     data?: Record<string, unknown>;
 }
 
+export type ThemePageEntry = Component | (() => Promise<Component | { default: Component }>);
+
 export interface DPanelThemeDefinition {
     /** Must match `id` in theme.json. */
     id: string;
     /** Must equal window.DPanel.apiVersion (currently 1). */
     api: 1;
+    /**
+     * Sector-specific & shell layouts.
+     * Authenticated pages resolve `layouts[sector]` (`admin` | `reseller` | `user`)
+     * -> `layouts.authenticated` -> built-in default.
+     */
     layouts?: {
         authenticated?: Component;
+        admin?: Component;
+        reseller?: Component;
+        user?: Component;
         guest?: Component;
+        legal?: Component;
     };
     /**
-     * Optional Inertia page overrides.
-     * Friendly aliases: `dashboard` -> `Dashboard/Dashboard`, `login` -> `Auth/Login`.
-     * Full Inertia component names (e.g. `'Dashboard/Dashboard'`) are also supported.
+     * Override ANY of dPanel's 137+ Inertia pages with 100% custom Vue templates.
+     * Supports exact Inertia component paths (e.g. `'Dashboard/Dashboard'`, `'Websites/List'`,
+     * `'Users/Manage'`, `'Reseller/ResellerPanel'`, `'Users/IndividualUserPanel'`, `'Auth/Login'`)
+     * as well as friendly aliases (`dashboard`, `admin`, `reseller`, `userPanel`, `login`, `register`, `profile`, `appearance`).
+     * Use `window.DPanel.helpers.collectPages(import.meta.glob('./pages/**\/*.vue', { eager: true }))`
+     * for zero-boilerplate WHMCS-style folder mirroring.
      */
-    pages?: Record<string, Component>;
+    pages?: Record<string, ThemePageEntry>;
     /** Optional hook invoked once before Vue mounts. */
     setup?: (ctx: { app: App; pinia: unknown }) => void;
 }
@@ -58,6 +74,12 @@ export interface DPanelSDK {
     };
     readonly i18n: {
         readonly useI18n: () => { t: (key: string, params?: Record<string, unknown>) => string; locale: Ref<string> };
+    };
+    /** Active layout resolvers so overridden pages can reuse the active theme's shell if desired. */
+    readonly layouts: {
+        readonly AuthenticatedLayout: Component;
+        readonly GuestLayout: Component;
+        readonly LegalLayout: Component;
     };
     readonly components: {
         readonly ApplicationLogo: Component;
@@ -103,6 +125,7 @@ export interface DPanelSDK {
             roles: ComputedRef<string[]>;
             permissions: ComputedRef<string[]>;
             impersonation: ComputedRef<{ active: boolean; admin_name?: string } | null>;
+            sector: ComputedRef<PanelSector>;
             hasRole: (role: string) => boolean;
             hasPermission: (permission: string) => boolean;
         };
@@ -116,6 +139,10 @@ export interface DPanelSDK {
             startPolling: () => void;
             stopPolling: () => void;
         };
+    };
+    readonly helpers: {
+        readonly collectPages: (globModules: Record<string, any>, prefix?: string) => Record<string, ThemePageEntry>;
+        readonly resolveRoleSector: (roles?: string[], hasUser?: boolean) => PanelSector;
     };
     registerTheme(definition: DPanelThemeDefinition): void;
 }

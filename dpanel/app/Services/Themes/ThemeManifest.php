@@ -51,8 +51,13 @@ final class ThemeManifest
     private const KNOWN_PROVIDES = [
         'skin',
         'layouts.authenticated',
+        'layouts.admin',
+        'layouts.reseller',
+        'layouts.user',
         'layouts.guest',
+        'layouts.legal',
         'pages.dashboard',
+        'pages.*',
     ];
 
     /**
