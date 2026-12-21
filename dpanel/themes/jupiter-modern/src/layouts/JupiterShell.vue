@@ -184,7 +184,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="min-h-screen bg-slate-100 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+    <div class="min-h-screen overflow-x-clip bg-slate-100 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
         <!-- Mobile backdrop -->
         <div
             v-if="mobileOpen"
@@ -198,7 +198,7 @@ onUnmounted(() => {
                 mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
                 collapsed ? 'md:w-[76px]' : 'md:w-[264px]',
             ]"
-            class="jm-chrome fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r transition-all duration-200"
+            class="jm-chrome fixed inset-y-0 left-0 z-50 flex w-[min(86vw,272px)] flex-col border-r transition-all duration-200 md:w-[264px]"
         >
             <div class="jm-brand-bar h-1 w-full shrink-0" :style="brandColor ? { background: brandColor } : undefined"></div>
 
@@ -342,12 +342,12 @@ onUnmounted(() => {
             <!-- Signature Deep-Navy Jupiter Topbar (unmistakable on desktop & mobile!) -->
             <header class="jm-topbar sticky top-0 z-30 border-b shadow-md shadow-slate-950/15">
                 <div class="jm-brand-bar h-1 w-full" :style="brandColor ? { background: brandColor } : undefined"></div>
-                <div class="flex h-[60px] items-center justify-between gap-2.5 px-3.5 sm:px-6">
+                <div class="flex h-[56px] items-center justify-between gap-1.5 px-2.5 sm:h-[60px] sm:gap-2.5 sm:px-6">
                     <!-- Left controls -->
-                    <div class="flex items-center gap-2">
+                    <div class="flex min-w-0 items-center gap-1.5 sm:gap-2">
                         <button
                             type="button"
-                            class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-100 hover:bg-white/15 md:hidden"
+                            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-100 hover:bg-white/15 sm:h-9 sm:w-9 md:hidden"
                             :aria-label="t('layout.openSidebar')"
                             @click="mobileOpen = true"
                         >
@@ -355,7 +355,7 @@ onUnmounted(() => {
                         </button>
                         <button
                             type="button"
-                            class="hidden h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15 md:inline-flex"
+                            class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15 md:inline-flex"
                             :aria-label="collapsed ? t('layout.expandSidebar') : t('layout.collapseSidebar')"
                             @click="collapsed = !collapsed"
                         >
@@ -365,11 +365,11 @@ onUnmounted(() => {
                         <!-- Sector badge visible right in topbar on mobile & desktop -->
                         <span
                             v-if="sectorLabel"
-                            :class="['inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold', sectorBadgeClass]"
+                            :class="['inline-flex min-w-0 items-center gap-1.5 truncate rounded-lg border px-2 py-1 text-[11px] font-semibold sm:px-2.5', sectorBadgeClass]"
                         >
-                            <i :class="['bi', sectorIcon]"></i>
-                            <span class="hidden sm:inline">{{ sectorLabel }}</span>
-                            <span class="capitalize sm:hidden">{{ sector }}</span>
+                            <i :class="['bi shrink-0', sectorIcon]"></i>
+                            <span class="hidden truncate sm:inline">{{ sectorLabel }}</span>
+                            <span class="truncate capitalize sm:hidden">{{ sector }}</span>
                         </span>
                     </div>
 
@@ -387,10 +387,10 @@ onUnmounted(() => {
                     </div>
 
                     <!-- Right actions -->
-                    <div class="flex items-center gap-1.5 sm:gap-2">
+                    <div class="flex shrink-0 items-center gap-1 sm:gap-2">
                         <button
                             type="button"
-                            class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15 md:hidden"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15 sm:h-9 sm:w-9 md:hidden"
                             :aria-label="t('layout.openSearch')"
                             @click="openSearch"
                         >
@@ -400,7 +400,7 @@ onUnmounted(() => {
                         <button
                             v-if="canToggle"
                             type="button"
-                            class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15"
+                            class="hidden h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15 sm:inline-flex"
                             :aria-label="isDark ? t('layout.dayMode') : t('layout.nightMode')"
                             @click="toggle"
                         >
@@ -413,7 +413,7 @@ onUnmounted(() => {
                         <div ref="notifRef" class="relative">
                             <button
                                 type="button"
-                                class="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15"
+                                class="relative inline-flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15 sm:h-9 sm:w-9"
                                 :aria-label="t('layout.notifications')"
                                 @click.stop="toggleNotifications"
                             >
@@ -467,7 +467,9 @@ onUnmounted(() => {
                             </div>
                         </div>
 
-                        <dengr-apps />
+                        <span class="hidden sm:inline-flex">
+                            <dengr-apps />
+                        </span>
 
                         <TopbarProfileMenu
                             :user="user || {}"
@@ -485,10 +487,10 @@ onUnmounted(() => {
             </header>
 
             <!-- Page body (ALL 132+ built-in & custom pages render here) -->
-            <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+            <main class="min-w-0 flex-1 px-3 py-5 sm:px-6 sm:py-6 lg:px-8">
                 <ImpersonationBanner />
 
-                <div v-if="$slots.header" class="mb-6 border-b border-slate-200/80 pb-4 dark:border-slate-800/80">
+                <div v-if="$slots.header" class="mb-5 border-b border-slate-200/80 pb-4 dark:border-slate-800/80 sm:mb-6">
                     <slot name="header" />
                 </div>
 

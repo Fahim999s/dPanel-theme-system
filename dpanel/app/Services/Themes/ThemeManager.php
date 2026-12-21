@@ -21,7 +21,7 @@ class ThemeManager
 
     public function themesRoot(): string
     {
-        return rtrim((string) config('dpanel.themes.path', storage_path('app/themes')), DIRECTORY_SEPARATOR);
+        return rtrim((string) config('dpanel.themes.path', base_path('themes')), DIRECTORY_SEPARATOR);
     }
 
     public function themeDirectory(string $slug): string
@@ -68,8 +68,8 @@ class ThemeManager
     }
 
     /**
-     * WHMCS-style folder auto-discovery: scans `storage/app/themes/<slug>/` for
-     * valid theme folders containing `theme.json` and built entry files, registers
+     * WHMCS-style folder auto-discovery: scans `dpanel/themes/<slug>/` for
+     * valid theme folders containing `theme.json` and built `dist/` files, registers
      * newly dropped folders in the `themes` table, and refreshes metadata/checksum
      * whenever a folder was rebuilt on disk.
      */
@@ -89,7 +89,7 @@ class ThemeManager
         $entries = @scandir($realRoot) ?: [];
 
         foreach ($entries as $dirName) {
-            if ($dirName === '.' || $dirName === '..' || str_starts_with($dirName, '.') || $dirName === Theme::BUILTIN_DEFAULT) {
+            if ($dirName === '.' || $dirName === '..' || str_starts_with($dirName, '.') || str_starts_with($dirName, '_') || $dirName === Theme::BUILTIN_DEFAULT) {
                 continue;
             }
             if (! preg_match('/^[a-z0-9][a-z0-9-]{1,62}$/', $dirName)) {

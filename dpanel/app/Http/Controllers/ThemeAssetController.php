@@ -8,7 +8,7 @@ use App\Services\Themes\ThemeManifest;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Publicly serves static assets for installed themes from storage/app/themes/
+ * Publicly serves static assets for installed themes from dpanel/themes/
  * (outside public/) at `/themes/{slug}/{release}/{path}`.
  *
  * Public on purpose so both the unauthenticated login page (GuestLayout) and
@@ -52,6 +52,22 @@ class ThemeAssetController extends Controller
 
         $clean = ThemeManifest::sanitizeRelativePath($path);
         if ($clean === null || strtolower($clean) === 'theme.json') {
+            abort(404);
+        }
+
+        // Security boundary: source files (src/, node_modules/, package.json,
+        // vite.config.js, release/) living beside dist/ in dpanel/themes/<slug>/
+        // must never be served publicly. Only `dist/*`, declared entry files,
+        // and the declared `screenshot` are exposed.
+        $allowedRootFiles = array_values(array_filter([
+            $theme->entryCss(),
+            $theme->entryJs(),
+            $theme->screenshotPath(),
+        ]));
+        $isAllowedPath = str_starts_with($clean, 'dist/')
+            || in_array($clean, $allowedRootFiles, true);
+
+        if (! $isAllowedPath) {
             abort(404);
         }
 

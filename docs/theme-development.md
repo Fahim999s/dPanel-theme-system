@@ -16,26 +16,31 @@ A theme has **complete design freedom** over the entire panel while Laravel's ba
 
 ### Two Ways to Install a Theme
 
-1. **Upload `.zip` in Settings → Appearance** (Admin account): validates via `ThemePackageInspector` and installs into `storage/app/themes/<slug>/`.
-2. **WHMCS-Style Direct Folder Drop**: place any built theme folder (containing `theme.json` + `dist/`) directly in `dpanel/storage/app/themes/<slug>/` and open **Settings → Appearance** — dPanel automatically discovers it (`ThemeManager::syncFromDisk()`), and rebuilding the folder in place automatically refreshes its `{version}-{checksum8}` release tag.
+All themes live in ONE unified WHMCS-style folder: **`dpanel/themes/<slug>/`** (outside `dpanel/public/` for security).
+
+1. **WHMCS-Style Direct Folder (`dpanel/themes/<slug>/`)**: keep your theme's `theme.json`, `src/`, and built `dist/` together inside `dpanel/themes/<slug>/`. Open **Settings → Appearance** — dPanel automatically discovers it (`ThemeManager::syncFromDisk()`), skips `_kit/` and dotfiles, and refreshes its `{version}-{checksum8}` release tag whenever you rebuild `dist/`.
+2. **Upload `.zip` in Settings → Appearance** (Admin account): validates via `ThemePackageInspector` and installs cleanly into `dpanel/themes/<slug>/`.
 
 ---
 
 ## 2. Quick Start with the Starter Kit
 
-A ready-to-build starter kit lives in `dpanel/theme-kit/`, and a full-panel reference theme (`jupiter-modern`) lives in `dpanel/theme-kit/themes/jupiter-modern/`.
+Shared build tools (`tailwind-preset.js`, `pack.mjs`, TypeScript types, and `starter/`) live in `dpanel/themes/_kit/`, and the full-panel reference theme lives right beside them in `dpanel/themes/jupiter-modern/`.
 
 ```bash
-cp -r dpanel/theme-kit my-theme
-cd my-theme/starter
+cp -r dpanel/themes/_kit/starter dpanel/themes/my-theme
+cd dpanel/themes/my-theme
+# Update theme.json ("id": "my-theme"), tailwind.config.js (../_kit/tailwind-preset.js),
+# and package.json ("pack": "npm run build && node ../_kit/pack.mjs")
 npm install
-npm run pack
+npm run build      # Immediately appears in Settings → Appearance!
+npm run pack       # Optional: creates release/my-theme-1.0.0.zip for sharing/uploading
 ```
 
 What this does:
 1. `npm run build` compiles `src/index.js` + `src/theme.css` with Vite (IIFE library mode) into `dist/theme.js` and `dist/theme.css`, sharing dPanel's Vue, Inertia, and `vue-i18n` runtimes via `window.DPanel`.
-2. `scripts/pack.mjs` validates `theme.json`, checks for forbidden files, and builds `release/<id>-<version>.zip` using Node's built-in `zlib` (no external `zip` binary needed; works on Linux, macOS, Windows, and Termux).
-3. Sign in to dPanel as an **Admin**, open **System → Appearance**, upload the `.zip` (or copy `theme.json` + `dist/` directly into `dpanel/storage/app/themes/<id>/`), and click **Use this theme**.
+2. `../_kit/pack.mjs` validates `theme.json`, checks for forbidden files, and builds `release/<id>-<version>.zip` using Node's built-in `zlib` (no external `zip` binary needed; works on Linux, macOS, Windows, and Termux).
+3. Sign in to dPanel, open **Settings → Appearance**, and click **Use this theme** (or upload the `.zip` on another server as an Admin).
 
 ---
 
@@ -149,7 +154,7 @@ html[data-dp-role="reseller"] {
 
 ### Important Tailwind rules
 
-1. **Always use `dpanel/theme-kit/tailwind-preset.js`** in your theme's `tailwind.config.js`. It configures `darkMode: 'class'`, shares the exact `--dp-*` tokens, and sets **`corePlugins: { preflight: false }`** so your theme CSS never resets dPanel's built-in base styles or form controls.
+1. **Always use `dpanel/themes/_kit/tailwind-preset.js`** in your theme's `tailwind.config.js`. It configures `darkMode: 'class'`, shares the exact `--dp-*` tokens, and sets **`corePlugins: { preflight: false }`** so your theme CSS never resets dPanel's built-in base styles or form controls.
 2. **Never include `@tailwind base;`** in `theme.css` — only `@tailwind components;` and `@tailwind utilities;`.
 3. **Single color-mode themes:** If `theme.json` sets `"color_modes": ["dark"]` (or `["light"]`), dPanel temporarily locks `<html class="dark">` while your theme is active and hides the light/dark toggle — **without overwriting `localStorage['dpanel-theme']`**. When the user switches back to `default`, their personal light/dark choice is preserved.
 
@@ -157,7 +162,7 @@ html[data-dp-role="reseller"] {
 
 ## 5. `window.DPanel` Theme SDK (API v1)
 
-dPanel exposes a frozen global SDK on `window.DPanel` before your `theme.js` script executes. TypeScript declarations are provided in `dpanel/theme-kit/types/dpanel-theme.d.ts`.
+dPanel exposes a frozen global SDK on `window.DPanel` before your `theme.js` script executes. TypeScript declarations are provided in `dpanel/themes/_kit/types/dpanel-theme.d.ts`.
 
 ### 5.1 Vite build configuration (IIFE + externals)
 
@@ -251,15 +256,16 @@ Access via `const { usePanelMenu, usePanelRoute, ... } = window.DPanel.composabl
 
 ## 6. Asset URLs, Caching & Reload Behavior
 
-- Theme files are stored outside `public/` in `storage/app/themes/{slug}/` and served publicly via `ThemeAssetController` at:
+- Theme files live outside `dpanel/public/` in **`dpanel/themes/{slug}/`** and are served publicly via `ThemeAssetController` at:
   `/themes/{slug}/{version}-{checksum8}/{path}`
-  (where `checksum8` is the first 8 hex characters of the uploaded `.zip` SHA-256).
+  (where `checksum8` is the first 8 hex characters of the uploaded `.zip` SHA-256 or built `dist/` hash).
+- **Strict public asset boundary:** `ThemeAssetController` ONLY serves files inside `dist/` plus the exact declared `screenshot` and `entry.css`/`entry.js`. Development files inside `dpanel/themes/{slug}/` (`src/`, `package.json`, `vite.config.js`, `node_modules/`, `release/`, `theme.json`) always return `404`.
 - Because the release tag includes both `version` and `checksum8`:
   - Current release assets are served with `Cache-Control: public, max-age=31536000, immutable`.
-  - Re-uploading even the same `version` with modified CSS/JS generates a new URL and busts browser/proxy caches immediately.
+  - Re-uploading or rebuilding even the same `version` with modified CSS/JS generates a new URL and busts browser/proxy caches immediately.
   - Relative URLs inside `theme.css` (e.g. `url('./assets/font.woff2')`) automatically resolve under the same `{version}-{checksum8}` prefix.
 - `public/sw.js` (Service Worker) explicitly bypasses `/themes/` so uploaded theme assets are never pinned in the SW cache.
-- Switching themes in **Settings → Appearance** performs a full `window.location.reload()` so the previous theme's CSS and JS are cleanly evicted from memory.
+- Switching themes in **Settings → Appearance** (or crossing login/logout between a Guest theme and User theme) performs a clean `window.location.reload()` so the previous theme's CSS and JS are cleanly evicted from memory.
 
 ---
 
@@ -296,8 +302,8 @@ dPanel protects users from broken themes at four layers:
 
 ## 9. Versioning & Updating Themes
 
-- Keep the same `id` in `theme.json`, bump `version` (e.g. `1.0.0` → `1.1.0`), run `npm run pack`, and upload the new `.zip` in **Settings → Appearance**.
-- dPanel atomically swaps the new files into `storage/app/themes/{slug}/` (rolling back to the previous version if anything fails), clears `last_error`, and generates a fresh `{version}-{checksum8}` release tag.
+- Keep the same `id` in `theme.json`, bump `version` (e.g. `1.0.0` → `1.1.0`), run `npm run pack`, and upload the new `.zip` in **Settings → Appearance** (or simply run `npm run build` directly inside `dpanel/themes/{slug}/`).
+- dPanel atomically swaps the new files into `dpanel/themes/{slug}/` (rolling back to the previous version if anything fails), clears `last_error`, and generates a fresh `{version}-{checksum8}` release tag.
 - All users who had selected that theme immediately receive the updated version on their next page load.
 
 ---

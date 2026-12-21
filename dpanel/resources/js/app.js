@@ -137,13 +137,29 @@ const syncThemeContextAttributes = (page) => {
     }
 };
 
+let bootedThemeSlug = 'default';
+let bootedThemeRelease = null;
+
 router.on('navigate', (event) => {
     const page = event.detail.page;
     syncSessionTokens(page.props);
     applyBrandColor(page.props);
     syncThemeContextAttributes(page);
+
+    const nextTheme = page.props?.theme;
+    const nextSlug = nextTheme?.slug || 'default';
+    const nextRelease = nextTheme?.release || null;
+    if (
+        themeRegistry.status !== 'fallback'
+        && !nextTheme?.safe_mode
+        && (nextSlug !== bootedThemeSlug || (nextSlug !== 'default' && nextRelease && nextRelease !== bootedThemeRelease))
+    ) {
+        window.location.reload();
+        return;
+    }
+
     if (themeRegistry.status !== 'fallback') {
-        syncThemeColorMode(page.props?.theme, pinia);
+        syncThemeColorMode(nextTheme, pinia);
     }
     currentUserId = page.props?.auth?.user?.id ?? null;
 
@@ -233,6 +249,10 @@ const startApp = () => createInertiaApp({
 // Load the active language and any uploadable theme bundle in parallel before
 // mounting so the first render paints translated text and theme layouts/pages.
 const initialThemeProps = readInitialThemeProps();
+if (initialThemeProps) {
+    bootedThemeSlug = initialThemeProps.slug || 'default';
+    bootedThemeRelease = initialThemeProps.release || null;
+}
 Promise.allSettled([
     initI18n(),
     bootThemeRuntime(initialThemeProps, pinia),

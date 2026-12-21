@@ -210,10 +210,10 @@ const serviceEntries = computed(() => {
     <Head :title="t('dashboard.title')" />
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div>
-                    <div class="flex items-center gap-2">
-                        <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <div class="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="truncate text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
                             {{ greeting }}, {{ user?.name || t('dashboard.user') }}
                         </h1>
                         <span class="hidden rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 sm:inline-flex">
@@ -226,8 +226,8 @@ const serviceEntries = computed(() => {
                 </div>
 
                 <!-- Filter & collapse controls -->
-                <div class="flex flex-wrap items-center gap-2">
-                    <div class="relative flex-1 sm:w-64 sm:flex-none">
+                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <div class="relative w-full sm:w-64">
                         <i class="bi bi-funnel absolute left-3 top-1/2 -translate-y-1/2 text-xs text-indigo-500 dark:text-cyan-400"></i>
                         <input
                             v-model="filterQuery"
@@ -236,20 +236,22 @@ const serviceEntries = computed(() => {
                             class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-8 pr-3 text-xs text-slate-900 shadow-sm focus:border-indigo-400 focus:ring-indigo-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                         />
                     </div>
-                    <button
-                        type="button"
-                        class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-cyan-500/50 dark:hover:text-cyan-300"
-                        @click="expandAll"
-                    >
-                        {{ t('dashboard.expandAll') }}
-                    </button>
-                    <button
-                        type="button"
-                        class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-cyan-500/50 dark:hover:text-cyan-300"
-                        @click="collapseAll"
-                    >
-                        {{ t('dashboard.collapseAll') }}
-                    </button>
+                    <div class="grid grid-cols-2 gap-2 sm:flex">
+                        <button
+                            type="button"
+                            class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-center text-xs font-medium text-slate-600 hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-cyan-500/50 dark:hover:text-cyan-300"
+                            @click="expandAll"
+                        >
+                            {{ t('dashboard.expandAll') }}
+                        </button>
+                        <button
+                            type="button"
+                            class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-center text-xs font-medium text-slate-600 hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-cyan-500/50 dark:hover:text-cyan-300"
+                            @click="collapseAll"
+                        >
+                            {{ t('dashboard.collapseAll') }}
+                        </button>
+                    </div>
                 </div>
             </div>
         </template>

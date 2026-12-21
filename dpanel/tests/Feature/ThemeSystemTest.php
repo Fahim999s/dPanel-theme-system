@@ -261,21 +261,32 @@ class ThemeSystemTest extends TestCase
         $admin = $this->makeUser('admin');
         $reseller = $this->makeUser('reseller');
 
-        // Drop a built theme folder directly into storage/app/themes/custom-whmcs/ without ZIP upload
+        // Drop a built theme folder directly into themes/custom-whmcs/ (with dev source files alongside dist/)
         $folder = $this->themesRoot.'/custom-whmcs';
         mkdir($folder.'/dist', 0755, true);
+        mkdir($folder.'/src', 0755, true);
+        mkdir($folder.'/node_modules/pkg', 0755, true);
         file_put_contents($folder.'/theme.json', json_encode([
             'id' => 'custom-whmcs',
             'name' => 'Custom WHMCS Style',
             'version' => '2.0.0',
             'api' => 1,
+            'screenshot' => 'screenshot.jpg',
             'entry' => ['css' => 'dist/theme.css', 'js' => 'dist/theme.js'],
             'provides' => ['skin', 'layouts.admin', 'layouts.reseller', 'layouts.user', 'layouts.guest', 'layouts.legal', 'pages.*'],
         ], JSON_THROW_ON_ERROR));
         file_put_contents($folder.'/dist/theme.css', ':root { --dp-surface: 250 250 255; }');
         file_put_contents($folder.'/dist/theme.js', 'window.DPanel.registerTheme({ id: "custom-whmcs", api: 1 });');
+        file_put_contents($folder.'/screenshot.jpg', "\xFF\xD8\xFF\xE0fakejpg");
+        // Dev files that MUST NEVER be exposed publicly via ThemeAssetController
+        file_put_contents($folder.'/src/index.js', 'secret source');
+        file_put_contents($folder.'/package.json', '{"name":"custom-whmcs"}');
+        file_put_contents($folder.'/vite.config.js', 'export default {};');
+        file_put_contents($folder.'/node_modules/pkg/index.js', 'module.exports = {};');
 
-        // Also drop an invalid/incomplete folder to ensure syncFromDisk() skips it cleanly
+        // Drop a _kit helper folder and an invalid folder to verify syncFromDisk() skips both cleanly
+        mkdir($this->themesRoot.'/_kit/starter', 0755, true);
+        file_put_contents($this->themesRoot.'/_kit/starter/theme.json', '{"id":"starter"}');
         mkdir($this->themesRoot.'/broken-folder', 0755, true);
         file_put_contents($this->themesRoot.'/broken-folder/theme.json', '{invalid json');
 
@@ -292,6 +303,18 @@ class ThemeSystemTest extends TestCase
         $theme = Theme::query()->where('slug', 'custom-whmcs')->firstOrFail();
         $this->assertSame('2.0.0', $theme->version);
         $this->assertNull(Theme::query()->where('slug', 'broken-folder')->first());
+        $this->assertNull(Theme::query()->where('slug', '_kit')->first());
+
+        // Security boundary: ThemeAssetController ONLY serves dist/* and declared screenshot
+        $release = $theme->releaseTag();
+        $this->get("/themes/custom-whmcs/{$release}/dist/theme.css")->assertOk();
+        $this->get("/themes/custom-whmcs/{$release}/dist/theme.js")->assertOk();
+        $this->get("/themes/custom-whmcs/{$release}/screenshot.jpg")->assertOk();
+        $this->get("/themes/custom-whmcs/{$release}/src/index.js")->assertNotFound();
+        $this->get("/themes/custom-whmcs/{$release}/package.json")->assertNotFound();
+        $this->get("/themes/custom-whmcs/{$release}/vite.config.js")->assertNotFound();
+        $this->get("/themes/custom-whmcs/{$release}/node_modules/pkg/index.js")->assertNotFound();
+        $this->get("/themes/custom-whmcs/{$release}/theme.json")->assertNotFound();
 
         // Reseller sees data-dp-role="reseller" and can select the auto-discovered theme
         $resellerHtml = $this->actingInPanel($reseller)

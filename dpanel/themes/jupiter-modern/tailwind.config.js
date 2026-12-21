@@ -1,4 +1,4 @@
-import dpanelPreset from '../../tailwind-preset.js';
+import dpanelPreset from '../_kit/tailwind-preset.js';
 
 /** @type {import('tailwindcss').Config} */
 export default {

@@ -18,8 +18,8 @@ const { appName, appVersion } = useBranding();
             <ColorModeToggle />
         </div>
 
-        <div class="relative z-10 mx-auto flex w-full max-w-6xl items-center px-4 py-8 sm:px-6 lg:px-8">
-            <div class="grid w-full overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-black/50 lg:grid-cols-[1.05fr_0.95fr]">
+        <div class="relative z-10 mx-auto flex w-full max-w-6xl items-center px-3.5 pb-8 pt-14 sm:px-6 sm:py-8 lg:px-8">
+            <div class="grid w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-black/50 sm:rounded-3xl lg:grid-cols-[1.05fr_0.95fr]">
                 <!-- Left brand panel -->
                 <div class="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-10 text-slate-100 lg:flex">
                     <div class="jm-brand-bar absolute inset-x-0 top-0 h-1"></div>

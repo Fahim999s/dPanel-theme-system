@@ -1,12 +1,12 @@
 {
     "name": "dpanel-theme-jupiter-modern",
     "private": true,
-    "version": "1.0.0",
+    "version": "2.0.0",
     "type": "module",
     "scripts": {
         "dev": "vite build --watch",
         "build": "vite build",
-        "pack": "npm run build && node ../../starter/scripts/pack.mjs"
+        "pack": "npm run build && node ../_kit/pack.mjs"
     },
     "devDependencies": {
         "@vitejs/plugin-vue": "^6.0.4",
