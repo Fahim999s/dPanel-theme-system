@@ -423,6 +423,8 @@
         "total": "মোট",
         "mainDomains": "মূল ডোমেইন",
         "subdomains": "সাবডোমেইন",
+        "withSsl": "SSL আছে",
+        "withoutSsl": "SSL নেই",
         "aliases": "অ্যালিয়াস",
         "searchPlaceholder": "Domain, path, PHP version দিয়ে খুঁজুন…",
         "selectAll": "এই page-এর সব website বেছে নিন",

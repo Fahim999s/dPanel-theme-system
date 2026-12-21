@@ -423,6 +423,8 @@
         "total": "Total",
         "mainDomains": "Main domains",
         "subdomains": "Subdomains",
+        "withSsl": "With SSL",
+        "withoutSsl": "Without SSL",
         "aliases": "Aliases",
         "searchPlaceholder": "Search by domain, path, PHP version…",
         "selectAll": "Select all websites on this page",

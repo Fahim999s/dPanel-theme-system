@@ -7,6 +7,8 @@ import { computed, reactive, ref, watch } from 'vue';
 import SslBadgeMenu from '@/Pages/Websites/components/SslBadgeMenu.vue';
 import SiteFavicon from '@/Pages/Websites/components/SiteFavicon.vue';
 import BulkDownloadPanel from '@/Pages/Websites/components/bulk-download/BulkDownloadPanel.vue';
+import WebsiteFilterChips from '@/Pages/Websites/components/WebsiteFilterChips.vue';
+import { useWebsiteFilters } from '@/Pages/Websites/composables/useWebsiteFilters';
 import DeleteWebsiteModal from '@/Pages/Websites/components/DeleteWebsiteModal.vue';
 import FloatingTaskQueue from '@/Components/FloatingTaskQueue.vue';
 import { isTaskActive, useTaskQueue } from '@/composables/useTaskQueue';
@@ -89,6 +91,10 @@ const normalizedRequests = computed(() => websiteRequests.value.map((item) => ({
 
 const aliasTypes = ['alis', 'alias'];
 
+const { activeFilter, filterChips, matchesFilter } = useWebsiteFilters(computed(
+    () => normalizedRequests.value.filter((item) => !aliasTypes.includes(String(item.type ?? '').toLowerCase())),
+));
+
 const groupedWebsites = computed(() => {
     const needle = search.value.trim().toLowerCase();
     const matchesSearch = (item) => {
@@ -124,6 +130,7 @@ const groupedWebsites = computed(() => {
         .filter((item) => {
             const status = String(item.status ?? '').toLowerCase();
             if (statusFilter.value !== 'all' && status !== statusFilter.value) return false;
+            if (!matchesFilter(item)) return false;
             if (item.aliases.length > 0) return true;
             return matchesSearch(item);
         });
@@ -159,7 +166,7 @@ const stats = computed(() => {
     };
 });
 
-watch([search, statusFilter], () => { currentPage.value = 1; });
+watch([search, statusFilter, activeFilter], () => { currentPage.value = 1; });
 
 // Bulk download selection. The system website (id 1) is the panel itself and can't be exported.
 const selectedIds = reactive(new Set());
@@ -670,6 +677,8 @@ const saveOwnership = async () => {
                 </div>
             </div>
 
+            <WebsiteFilterChips v-model="activeFilter" :chips="filterChips" />
+
             <!-- Websites: one bordered table, a row per website, no gap between groups -->
             <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm divide-y divide-[color:var(--brand-color,#e2e8f0)] dark:divide-[color:var(--brand-color,#1e293b)] dark:border-slate-800 dark:bg-slate-900/50">
                 <!-- Empty State -->
@@ -680,10 +689,10 @@ const saveOwnership = async () => {
                         </svg>
                     </div>
                     <p class="mt-4 text-sm font-medium text-slate-700 dark:text-slate-300">
-                        {{ search || statusFilter !== 'all' ? t('websites.list.noMatch') : t('websites.list.empty') }}
+                        {{ search || statusFilter !== 'all' || activeFilter !== 'all' ? t('websites.list.noMatch') : t('websites.list.empty') }}
                     </p>
                     <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                        {{ search || statusFilter !== 'all' ? t('websites.list.noMatchHelp') : t('websites.list.emptyHelp') }}
+                        {{ search || statusFilter !== 'all' || activeFilter !== 'all' ? t('websites.list.noMatchHelp') : t('websites.list.emptyHelp') }}
                     </p>
                 </div>
 
