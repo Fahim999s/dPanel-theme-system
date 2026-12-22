@@ -266,8 +266,9 @@ Route::prefix('dpt{token}')
             ->name('dashboard.usage');
         Route::get('/bandwidth', [BandwidthController::class, 'index'])
             ->name('bandwidth.index');
+        // Opens for every role: an admin or reseller is sent to the dashboard instead of a 403.
+        Route::get('/shared-access', [SiteShareController::class, 'index'])->name('shares.index');
         Route::middleware('role:general|general_user')->group(function (): void {
-            Route::get('/shared-access', [SiteShareController::class, 'index'])->name('shares.index');
             Route::post('/shared-access', [SiteShareController::class, 'store'])->middleware('throttle:20,1')->name('shares.store');
             Route::patch('/shared-access/{share}', [SiteShareController::class, 'update'])->middleware('throttle:60,1')->name('shares.update');
             Route::delete('/shared-access/{share}', [SiteShareController::class, 'destroy'])->name('shares.destroy');

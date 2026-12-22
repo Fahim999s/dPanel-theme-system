@@ -104,6 +104,8 @@ const onDrop = (targetId) => {
             <DashboardHeader :user-name="user.name ?? ''" />
         </template>
 
+        <div v-if="page.props.flash?.error" role="alert" class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-500/10 dark:text-red-400">{{ page.props.flash.error }}</div>
+
         <!--
             Below xl: one column ordered quick access → overview → tools → statistics → services.
             xl+: quick access across the full width, then tool sections on the left and
