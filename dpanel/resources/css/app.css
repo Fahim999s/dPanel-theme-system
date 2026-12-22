@@ -14,6 +14,47 @@
     scrollbar-color: var(--brand-color, rgba(75, 85, 99, 0.6)) transparent;
 }
 
+@layer base {
+    /* A grid cell is as wide as its widest unbreakable content by default, which
+       pushes phones sideways. Zero specificity: any min-w-* utility still wins. */
+    :where(main .grid) > :where(*) {
+        min-width: 0;
+    }
+
+    /* Long domains and paths wrap instead of leaving their card. */
+    :where(main) {
+        overflow-wrap: break-word;
+    }
+}
+
+/* px-* on a select also shrinks the room the forms plugin keeps for its arrow. */
+select:not([multiple], [size], .bg-none) {
+    padding-inline-end: 2rem;
+}
+
+/* <table class="sticky-actions">: the last column stays in view while a wide
+   table scrolls. Phones scroll the whole row, the column would cover it. */
+@media (min-width: 1024px) {
+    .sticky-actions :is(th, td):last-child:not([colspan]) {
+        position: sticky;
+        inset-inline-end: 0;
+        background-color: rgb(var(--c-surface));
+        border-inline-start: 1px solid rgb(var(--c-slate-500) / 0.2);
+    }
+
+    .sticky-actions th:last-child {
+        background-color: rgb(var(--c-slate-50));
+    }
+
+    .dark .sticky-actions td:last-child:not([colspan]) {
+        background-color: rgb(var(--c-slate-900));
+    }
+
+    .dark .sticky-actions th:last-child {
+        background-color: rgb(var(--c-slate-800));
+    }
+}
+
 .scrollbar-thin {
     scrollbar-width: thin;
 }

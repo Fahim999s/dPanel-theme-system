@@ -4,6 +4,7 @@
    text-white stays pure white. */
 :root {
     --c-surface: 251 252 253;
+    --c-field: 251 252 253;
     --c-slate-50: 244 246 249;
     --c-slate-100: 235 239 244;
     --c-slate-200: 221 227 235;
@@ -41,6 +42,7 @@
 
 .dark {
     --c-surface: 255 255 255;
+    --c-field: 15 23 42;
     --c-slate-50: 248 250 252;
     --c-slate-100: 241 245 249;
     --c-slate-200: 226 232 240;
@@ -76,11 +78,12 @@
     --c-indigo-950: 30 27 75;
 }
 
-/* The forms plugin paints fields #fff; they sit on the same surface as cards. */
+/* The forms plugin paints fields #fff, which hides the inherited light text in
+   dark mode. A bg-* utility on the field still wins. */
 @layer base {
     [type='text'], input:where(:not([type])), [type='email'], [type='url'], [type='password'], [type='number'],
     [type='date'], [type='datetime-local'], [type='month'], [type='search'], [type='tel'], [type='time'],
     [type='week'], [multiple], textarea, select {
-        background-color: rgb(var(--c-surface));
+        background-color: rgb(var(--c-field));
     }
 }

@@ -788,6 +788,10 @@ Route::prefix('dpt{token}')
             Route::patch('/backups/settings', [BackupController::class, 'updateSettings'])
                 ->middleware('role_or_permission:admin|reseller|manage_backups')
                 ->name('backups.settings.update');
+            Route::get('/backups/restores/{restoreId}/status', [BackupController::class, 'restoreStatus'])
+                ->middleware('role_or_permission:admin|reseller|manage_backups')
+                ->whereUuid('restoreId')
+                ->name('backups.restore.status');
             Route::get('/backups/{run}/fetch/{encoded}', [BackupController::class, 'downloadEncoded'])
                 ->middleware('role_or_permission:admin|reseller|manage_backups')
                 ->where('run', '[0-9]{8}_[0-9]{6}')
