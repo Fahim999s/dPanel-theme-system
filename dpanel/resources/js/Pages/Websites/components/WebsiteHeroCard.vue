@@ -30,7 +30,7 @@ const props = defineProps({
     },
 });
 
-const emit = defineEmits(['edit-runtime']);
+const emit = defineEmits(['edit-runtime', 'edit-domain']);
 
 const runtimeLabel = computed(() => {
     const runtime = String(props.website?.runtime || 'php');
@@ -231,6 +231,9 @@ const disableWebsiteSsl = async () => {
                 <a v-if="liveSiteUrl" :href="liveSiteUrl" target="_blank" rel="noopener noreferrer" class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-slate-800 dark:hover:text-emerald-400" :title="t('websites.hero.visit')" :aria-label="t('websites.hero.visit')">
                     <i class="bi bi-box-arrow-up-right text-sm"></i>
                 </a>
+                <button v-if="String(website.id) !== '1'" type="button" class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-blue-600 dark:hover:bg-slate-800 dark:hover:text-blue-400" :title="t('websites.domainEdit.editDomain')" :aria-label="t('websites.domainEdit.editDomain')" @click="emit('edit-domain')">
+                    <i class="bi bi-pencil-square text-sm"></i>
+                </button>
             </div>
             <div class="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
                 <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-current opacity-50">
@@ -239,6 +242,9 @@ const disableWebsiteSsl = async () => {
                 <span class="min-w-0 break-all font-medium text-slate-700 dark:text-slate-300">{{ website.root_path || '-' }}</span>
                 <button v-if="website.root_path" type="button" class="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-blue-600 dark:hover:bg-slate-800 dark:hover:text-blue-400" @click="copyToClipboard(website.root_path, t('websites.hero.pathCopied'))" :title="t('websites.hero.copyPath')" :aria-label="t('websites.hero.copyPath')">
                     <i class="bi bi-copy text-sm"></i>
+                </button>
+                <button v-if="String(website.id) !== '1' && !['alias', 'alis'].includes(String(website.type || '').toLowerCase())" type="button" class="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-blue-600 dark:hover:bg-slate-800 dark:hover:text-blue-400" :title="t('websites.domainEdit.editFolder')" :aria-label="t('websites.domainEdit.editFolder')" @click="emit('edit-domain')">
+                    <i class="bi bi-pencil-square text-sm"></i>
                 </button>
                 <button type="button" class="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 transition hover:border-blue-300 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-500/10 dark:text-blue-300 dark:hover:bg-blue-500/20" @click="emit('edit-runtime')">
                     <span>{{ t('websites.hero.start', { dir: website.start_directory || t('websites.hero.rootPath') }) }}</span>

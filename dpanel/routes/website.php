@@ -19,6 +19,7 @@ use App\Http\Controllers\Seo\SitemapVerifyController;
 use App\Http\Controllers\Seo\UrlInspectionController;
 use App\Http\Controllers\Website\WebsiteController;
 use App\Http\Controllers\Website\WebsiteDockerController;
+use App\Http\Controllers\Website\WebsiteDomainController;
 use App\Http\Controllers\Website\WebsiteEdgeCacheController;
 use App\Http\Controllers\Website\WebsiteFileManagerController;
 use App\Http\Controllers\Website\WebsiteGitController;
@@ -74,6 +75,13 @@ Route::patch('/websites/{id}/ownership', [WebsiteController::class, 'updateOwner
     ->middleware('role:admin|reseller')
     ->name('websites.ownership.update');
 
+// Move a website to another domain, or its files to another folder.
+Route::get('/websites/{id}/domain', [WebsiteDomainController::class, 'show'])
+    ->middleware('role_or_permission:admin|reseller|manage_websites')
+    ->name('websites.domain.show');
+Route::patch('/websites/{id}/domain', [WebsiteDomainController::class, 'update'])
+    ->middleware(['role_or_permission:admin|reseller|manage_websites', 'throttle:20,1'])
+    ->name('websites.domain.update');
 Route::patch('/websites/{id}/alias', [MainWebsiteController::class, 'updateAlias'])
     ->middleware('role_or_permission:admin|reseller|manage_websites')
     ->name('websites.alias.update');
