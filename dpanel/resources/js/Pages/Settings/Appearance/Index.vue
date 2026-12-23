@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Modal from '@/Components/Modal.vue';
@@ -195,11 +195,21 @@ const isActiveTheme = (theme) => props.activeTheme?.slug === theme.slug;
     <Head :title="t('appearance.title')" />
     <AuthenticatedLayout>
         <template #header>
-            <div>
-                <h1 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ t('appearance.title') }}</h1>
-                <p class="text-sm text-slate-500 dark:text-slate-400">
-                    {{ canManage ? t('appearance.adminSubtitle') : t('appearance.subtitle') }}
-                </p>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h1 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ t('appearance.title') }}</h1>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">
+                        {{ canManage ? t('appearance.adminSubtitle') : t('appearance.subtitle') }}
+                    </p>
+                </div>
+                <Link
+                    v-if="canManage"
+                    :href="panelRoute('settings.appearance.guide')"
+                    class="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-300 dark:hover:bg-cyan-500/20"
+                >
+                    <i class="bi bi-book"></i>
+                    {{ t('appearance.openGuide') }}
+                </Link>
             </div>
         </template>
 

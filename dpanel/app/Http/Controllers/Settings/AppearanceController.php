@@ -66,6 +66,96 @@ class AppearanceController extends Controller
         ]);
     }
 
+    /** Admin only: built-in Theme Developer Guide & searchable Page Override Finder. */
+    public function guide(Request $request): Response
+    {
+        $this->manager->ensureBuiltinDefault();
+        $this->manager->syncFromDisk();
+
+        $themes = Theme::query()
+            ->where('is_builtin', false)
+            ->orderBy('name')
+            ->get(['slug', 'name', 'version'])
+            ->map(fn (Theme $t): array => [
+                'slug' => $t->slug,
+                'name' => $t->name,
+                'version' => $t->version,
+            ])
+            ->values();
+
+        return Inertia::render('Settings/Appearance/Guide', [
+            'themes' => $themes,
+            'activeTheme' => $this->resolver->forUser($request->user()),
+            'pages' => $this->discoverOverridablePages(),
+            'docsMarkdown' => $this->readDocFile('theme-development.md'),
+            'themesPath' => $this->manager->themesRoot(),
+        ]);
+    }
+
+    /**
+     * Scan app/ for Inertia::render('...') targets that exist under resources/js/Pages/.
+     *
+     * @return list<array{name: string, group: string}>
+     */
+    private function discoverOverridablePages(): array
+    {
+        $pagesRoot = resource_path('js/Pages');
+        $appDir = app_path();
+        if (! is_dir($pagesRoot) || ! is_dir($appDir)) {
+            return [];
+        }
+
+        $found = [];
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($appDir, \FilesystemIterator::SKIP_DOTS),
+        );
+
+        foreach ($iterator as $file) {
+            if (! $file->isFile() || $file->getExtension() !== 'php') {
+                continue;
+            }
+            $contents = @file_get_contents($file->getPathname());
+            if (! is_string($contents) || ! str_contains($contents, 'Inertia::render')) {
+                continue;
+            }
+            if (preg_match_all("/Inertia::render\\(\\s*['\"]([^'\"]+)['\"]/", $contents, $matches)) {
+                foreach ($matches[1] as $pageName) {
+                    $clean = trim($pageName, '/');
+                    if ($clean === '' || isset($found[$clean])) {
+                        continue;
+                    }
+                    if (is_file($pagesRoot.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $clean).'.vue')) {
+                        $found[$clean] = true;
+                    }
+                }
+            }
+        }
+
+        $names = array_keys($found);
+        sort($names);
+
+        return array_map(static fn (string $name): array => [
+            'name' => $name,
+            'group' => str_contains($name, '/') ? explode('/', $name, 2)[0] : 'General',
+        ], $names);
+    }
+
+    private function readDocFile(string $filename): string
+    {
+        $candidates = [
+            base_path('../docs/'.$filename),
+            base_path('docs/'.$filename),
+        ];
+
+        foreach ($candidates as $path) {
+            if (is_file($path) && is_readable($path)) {
+                return (string) file_get_contents($path);
+            }
+        }
+
+        return '';
+    }
+
     /** Switch the signed-in user's personal UI theme (null/empty = follow server default). */
     public function select(Request $request): JsonResponse
     {

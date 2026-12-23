@@ -394,6 +394,9 @@ Route::prefix('dpt{token}')
             // Settings -> Appearance: per-user theme switcher + admin-only package management.
             Route::get('/settings/appearance', [AppearanceController::class, 'index'])
                 ->name('settings.appearance');
+            Route::get('/settings/appearance/guide', [AppearanceController::class, 'guide'])
+                ->middleware('role:admin')
+                ->name('settings.appearance.guide');
             Route::patch('/settings/appearance/theme', [AppearanceController::class, 'select'])
                 ->middleware('throttle:30,1')
                 ->name('settings.appearance.select');

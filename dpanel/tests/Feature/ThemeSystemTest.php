@@ -336,4 +336,23 @@ class ThemeSystemTest extends TestCase
             ->assertOk()
             ->assertJsonPath('theme.slug', 'custom-whmcs');
     }
+
+    public function test_admin_can_view_in_panel_theme_guide_and_non_admins_are_blocked(): void
+    {
+        $admin = $this->makeUser('admin');
+        $general = $this->makeUser('general');
+        $reseller = $this->makeUser('reseller');
+
+        $this->actingInPanel($admin)
+            ->get("/dpt{$this->token}/settings/appearance/guide")
+            ->assertOk()
+            ->assertSee('Settings\/Appearance\/Guide', false)
+            ->assertSee('Dashboard\/Dashboard', false);
+
+        foreach ([$general, $reseller] as $nonAdmin) {
+            $this->actingInPanel($nonAdmin)
+                ->get("/dpt{$this->token}/settings/appearance/guide")
+                ->assertForbidden();
+        }
+    }
 }
