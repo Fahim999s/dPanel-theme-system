@@ -17,6 +17,15 @@ import SidebarNav from '@/Layouts/components/SidebarNav.vue';
 import TopbarProfileMenu from '@/Layouts/components/TopbarProfileMenu.vue';
 
 import {
+    LOCALE_KEY,
+    LOCALES,
+    i18n,
+    loadLocaleMessages,
+    savedLocale,
+    setLocale,
+} from '@/i18n';
+import { usePanelStore } from '@/stores/panel';
+import {
     useBranding,
     useColorMode,
     usePanelAuth,
@@ -35,8 +44,9 @@ import {
 
 /**
  * Expose `window.DPanel` SDK so pre-built theme bundles can share the panel's
- * Vue, Inertia, vue-i18n, layout resolvers, optional widgets, composables, and
- * WHMCS-style page auto-discovery helpers without bundling a second Vue copy.
+ * Vue, Inertia, vue-i18n, Pinia store, layout resolvers, optional widgets,
+ * composables, and WHMCS-style page auto-discovery helpers without bundling a
+ * second runtime copy.
  */
 export function installThemeSdk() {
     if (typeof window === 'undefined') return null;
@@ -55,6 +65,15 @@ export function installThemeSdk() {
         }),
         i18n: Object.freeze({
             useI18n,
+            i18n,
+            LOCALES,
+            LOCALE_KEY,
+            savedLocale,
+            setLocale,
+            loadLocaleMessages,
+        }),
+        stores: Object.freeze({
+            usePanelStore,
         }),
         layouts: Object.freeze({
             AuthenticatedLayout,
@@ -84,6 +103,8 @@ export function installThemeSdk() {
         helpers: Object.freeze({
             collectPages,
             resolveRoleSector,
+            themeRegistry,
+            triggerThemeFallback,
         }),
         registerTheme(definition) {
             try {

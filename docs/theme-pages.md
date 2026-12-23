@@ -1,28 +1,27 @@
-# dPanel Theme Page Override Catalog (All 132 Inertia Pages)
+# dPanel Theme Page Override Catalog
 
-dPanel's theme engine supports **WHMCS-style full page overrides**: drop any Vue SFC at `src/pages/<PageName>.vue` inside your theme and register pages with:
+dPanel's theme engine supports **WHMCS-style full page overrides**: place any Vue SFC at `dpanel/themes/<slug>/pages/<PageName>.vue` (or copy the real dPanel page with one command so all backend logic already works):
 
-```js
-const pages = window.DPanel.helpers.collectPages(
-    import.meta.glob('./pages/**/*.vue', { eager: true }),
-);
-window.DPanel.registerTheme({ id: 'my-theme', api: 1, layouts: { ... }, pages });
+```bash
+cd dpanel
+npm run theme:page my-theme Websites/List
+npm run theme:build my-theme
 ```
 
+- **Live Page Inspector:** Turn on **Page Inspector** in **Settings → Appearance** (Admin account) or add `?theme_debug=1` to any URL to see the exact `<PageName>` and copy command directly on any page in the browser.
 - Every overridden page receives the **exact backend Inertia props** from Laravel's controller plus all shared props (`auth`, `branding`, `theme`, `panel`, `features`, `platform`, `flash`).
-- You have **100% design freedom**: build completely custom HTML/Vue/CSS per page, use your own layout, reuse `window.DPanel.layouts.AuthenticatedLayout`, or render standalone.
-- Any page you do **not** override automatically falls back to dPanel's built-in page (styled by your theme's layout and `theme.css` tokens).
+- You have **100% design freedom**: redesign any page completely, and any page you do **not** override automatically falls back to dPanel's built-in page (inside your theme's layout and `theme.css`).
 
-## Sector Layouts (`layouts`)
+## Layouts (`dpanel/themes/<slug>/layouts/`)
 
-| Key | Applies to | Fallback |
+In most themes you only need **1 unified layout** (`AuthenticatedLayout.vue`) for Admin, Reseller, and User — each user automatically sees their own permitted menu items via `usePanelMenu()`.
+
+| File | Applies to | Fallback |
 |---|---|---|
-| `layouts.admin` | Admin / Superadmin users (`data-dp-role="admin"`) | `layouts.authenticated` -> `Default/AuthenticatedLayout` |
-| `layouts.reseller` | Reseller users (`data-dp-role="reseller"`) | `layouts.authenticated` -> `Default/AuthenticatedLayout` |
-| `layouts.user` | General / Customer users (`data-dp-role="user"`) | `layouts.authenticated` -> `Default/AuthenticatedLayout` |
-| `layouts.authenticated` | All signed-in users (if no sector layout given) | `Default/AuthenticatedLayout` |
-| `layouts.guest` | Login, Register, 2FA, Password Reset (`data-dp-role="guest"`) | `Default/GuestLayout` |
-| `layouts.legal` | Privacy Policy, Terms & Conditions | `Default/LegalLayout` |
+| `AuthenticatedLayout.vue` | All signed-in users (**Admin, Reseller & User**) | `Default/AuthenticatedLayout` |
+| `GuestLayout.vue` | Login, Register, 2FA, Password Reset | `Default/GuestLayout` |
+| `LegalLayout.vue` | Privacy Policy, Terms & Conditions | `Default/LegalLayout` |
+| *(Optional)* `AdminLayout.vue` / `ResellerLayout.vue` / `UserLayout.vue` | Only if you ever want a separate shell for one role | `AuthenticatedLayout.vue` |
 
 ## Friendly Page Aliases
 

@@ -74,6 +74,15 @@ export interface DPanelSDK {
     };
     readonly i18n: {
         readonly useI18n: () => { t: (key: string, params?: Record<string, unknown>) => string; locale: Ref<string> };
+        readonly i18n: Record<string, any>;
+        readonly LOCALES: Array<{ code: string; label: string; keywords: string; dir?: string }>;
+        readonly LOCALE_KEY: string;
+        readonly savedLocale: () => string;
+        readonly setLocale: (code: string) => Promise<void>;
+        readonly loadLocaleMessages: (code: string) => Promise<void>;
+    };
+    readonly stores: {
+        readonly usePanelStore: (...args: any[]) => Record<string, any>;
     };
     /** Active layout resolvers so overridden pages can reuse the active theme's shell if desired. */
     readonly layouts: {

@@ -3,18 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { Link, router, useRemember } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps({
-    sectorLabel: { type: String, default: '' },
-    sectorIcon: { type: String, default: 'bi-shield-check' },
-    sectorBadgeClass: {
-        type: String,
-        default: 'border-cyan-400/30 bg-cyan-500/15 text-cyan-200',
-    },
-    activePillClass: {
-        type: String,
-        default: 'bg-indigo-500/25 text-cyan-200 border-l-2 border-cyan-400',
-    },
-});
+const activePillClass = 'bg-indigo-500/25 text-cyan-200 border-l-2 border-cyan-400';
 
 const { t } = useI18n();
 const {
@@ -220,14 +209,6 @@ onUnmounted(() => {
                 </button>
             </div>
 
-            <!-- Sector indicator inside sidebar -->
-            <div v-if="!collapsed && sectorLabel" class="border-b border-white/10 px-4 py-2.5">
-                <span :class="['inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold tracking-wide', sectorBadgeClass]">
-                    <i :class="['bi', sectorIcon]"></i>
-                    {{ sectorLabel }}
-                </span>
-            </div>
-
             <!-- Custom Jupiter Dark-Navy Navigation -->
             <nav :class="collapsed ? 'px-2' : 'px-3'" class="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto pb-4 scrollbar-thin">
                 <template v-for="item in visibleMenu" :key="item.id || item.label">
@@ -362,15 +343,14 @@ onUnmounted(() => {
                             <i :class="['bi text-sm', collapsed ? 'bi-text-indent-left' : 'bi-text-indent-right']"></i>
                         </button>
 
-                        <!-- Sector badge visible right in topbar on mobile & desktop -->
-                        <span
-                            v-if="sectorLabel"
-                            :class="['inline-flex min-w-0 items-center gap-1.5 truncate rounded-lg border px-2 py-1 text-[11px] font-semibold sm:px-2.5', sectorBadgeClass]"
+                        <!-- Mobile brand label -->
+                        <Link
+                            :href="panelRoute('dashboard')"
+                            class="inline-flex min-w-0 items-center gap-1.5 truncate rounded-lg border border-cyan-400/25 bg-cyan-500/10 px-2.5 py-1 text-xs font-semibold text-cyan-200 md:hidden"
                         >
-                            <i :class="['bi shrink-0', sectorIcon]"></i>
-                            <span class="hidden truncate sm:inline">{{ sectorLabel }}</span>
-                            <span class="truncate capitalize sm:hidden">{{ sector }}</span>
-                        </span>
+                            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400"></span>
+                            <span class="truncate">{{ appName }}</span>
+                        </Link>
                     </div>
 
                     <!-- Center Quick Jump -->

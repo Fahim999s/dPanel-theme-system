@@ -279,6 +279,11 @@ class ThemeSystemTest extends TestCase
         file_put_contents($folder.'/dist/theme.js', 'window.DPanel.registerTheme({ id: "custom-whmcs", api: 1 });');
         file_put_contents($folder.'/screenshot.jpg', "\xFF\xD8\xFF\xE0fakejpg");
         // Dev files that MUST NEVER be exposed publicly via ThemeAssetController
+        mkdir($folder.'/layouts', 0755, true);
+        mkdir($folder.'/pages/Auth', 0755, true);
+        file_put_contents($folder.'/theme.css', '/* source css */');
+        file_put_contents($folder.'/layouts/AdminLayout.vue', '<template><slot/></template>');
+        file_put_contents($folder.'/pages/Auth/Login.vue', '<template><div/></template>');
         file_put_contents($folder.'/src/index.js', 'secret source');
         file_put_contents($folder.'/package.json', '{"name":"custom-whmcs"}');
         file_put_contents($folder.'/vite.config.js', 'export default {};');
@@ -310,6 +315,9 @@ class ThemeSystemTest extends TestCase
         $this->get("/themes/custom-whmcs/{$release}/dist/theme.css")->assertOk();
         $this->get("/themes/custom-whmcs/{$release}/dist/theme.js")->assertOk();
         $this->get("/themes/custom-whmcs/{$release}/screenshot.jpg")->assertOk();
+        $this->get("/themes/custom-whmcs/{$release}/theme.css")->assertNotFound();
+        $this->get("/themes/custom-whmcs/{$release}/layouts/AdminLayout.vue")->assertNotFound();
+        $this->get("/themes/custom-whmcs/{$release}/pages/Auth/Login.vue")->assertNotFound();
         $this->get("/themes/custom-whmcs/{$release}/src/index.js")->assertNotFound();
         $this->get("/themes/custom-whmcs/{$release}/package.json")->assertNotFound();
         $this->get("/themes/custom-whmcs/{$release}/vite.config.js")->assertNotFound();

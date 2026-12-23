@@ -54,5 +54,18 @@
     "selectFailed": "Theme পরিবর্তন করা যায়নি।",
     "uploadFailed": "Theme package ইনস্টল করা যায়নি।",
     "actionFailed": "Theme অপারেশন ব্যর্থ হয়েছে।",
-    "selectFileFirst": "আগে একটি .zip theme ফাইল বাছুন।"
+    "selectFileFirst": "আগে একটি .zip theme ফাইল বাছুন।",
+    "inspectorTitle": "Page Inspector",
+    "inspectorHelp": "থিম ডিজাইন করার সময় প্রতিটা পেজের নিচে পেজের আসল নাম ও কপি কমান্ড দেখুন (শুধু আপনার ব্রাউজারে দেখাবে)।",
+    "inspectorOn": "চালু আছে",
+    "inspectorOff": "পেজের নাম দেখুন",
+    "inspectorPage": "পেজ",
+    "inspectorTheme": "থিম",
+    "inspectorCustom": "কাস্টম",
+    "inspectorDefault": "ডিফল্ট",
+    "inspectorCopy": "কপি",
+    "inspectorCopied": "কপি হয়েছে!",
+    "inspectorCopyPrompt": "এই কমান্ডটি কপি করুন:",
+    "inspectorMinimize": "ছোট করুন",
+    "inspectorClose": "বন্ধ করুন"
 }

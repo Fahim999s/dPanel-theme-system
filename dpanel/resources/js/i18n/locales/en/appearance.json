@@ -54,5 +54,18 @@
     "selectFailed": "Could not switch theme.",
     "uploadFailed": "Could not install theme package.",
     "actionFailed": "Theme action failed.",
-    "selectFileFirst": "Please choose a .zip theme file first."
+    "selectFileFirst": "Please choose a .zip theme file first.",
+    "inspectorTitle": "Page Inspector",
+    "inspectorHelp": "Show a floating badge with the exact page file name and copy command on every page while designing a theme.",
+    "inspectorOn": "Inspector On",
+    "inspectorOff": "Show Page Names",
+    "inspectorPage": "Page",
+    "inspectorTheme": "Theme",
+    "inspectorCustom": "Custom",
+    "inspectorDefault": "Default",
+    "inspectorCopy": "Copy",
+    "inspectorCopied": "Copied!",
+    "inspectorCopyPrompt": "Copy this command:",
+    "inspectorMinimize": "Minimize inspector",
+    "inspectorClose": "Close inspector"
 }

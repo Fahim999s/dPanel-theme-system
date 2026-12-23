@@ -3,7 +3,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, existsSy
 import { join, relative, resolve, sep } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 
-const root = resolve(process.cwd());
+const root = resolve(process.argv[2] || process.cwd());
 const manifestPath = join(root, 'theme.json');
 
 if (!existsSync(manifestPath)) {

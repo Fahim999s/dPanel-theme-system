@@ -122,33 +122,10 @@ class ThemeManager
                 continue;
             }
 
-            $watchedPaths = [$manifestPath];
-            $validFiles = true;
-            foreach (array_filter([$manifest->entryCss, $manifest->entryJs, $manifest->screenshot]) as $rel) {
-                $candidate = $realDir.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $rel);
-                $resolved = is_link($candidate) ? false : realpath($candidate);
-                if ($resolved === false || ! is_file($resolved) || ! str_starts_with($resolved, rtrim($realDir, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR)) {
-                    $validFiles = false;
-                    break;
-                }
-                $watchedPaths[] = $resolved;
-            }
-
-            if (! $validFiles) {
+            $diskChecksum = $this->computeDirectoryChecksum($realDir, $manifest);
+            if ($diskChecksum === null) {
                 continue;
             }
-
-            $hashCtx = hash_init('sha256');
-            $latestMtime = 0;
-            foreach ($watchedPaths as $filePath) {
-                hash_update($hashCtx, basename($filePath)."\0");
-                hash_update_file($hashCtx, $filePath);
-                $mtime = (int) (@filemtime($filePath) ?: 0);
-                if ($mtime > $latestMtime) {
-                    $latestMtime = $mtime;
-                }
-            }
-            $diskChecksum = hash_final($hashCtx);
 
             $existing = Theme::query()->where('slug', $manifest->id)->first();
             if ($existing) {
@@ -158,8 +135,7 @@ class ThemeManager
                 $needsRefresh = $existing->version !== $manifest->version
                     || $existing->name !== $manifest->name
                     || $existing->manifest != $manifest->raw
-                    || $existing->checksum === null
-                    || ($latestMtime > (int) ($existing->updated_at?->timestamp ?? 0) + 1);
+                    || $existing->checksum !== $diskChecksum;
 
                 if ($needsRefresh) {
                     $existing->forceFill([
@@ -198,6 +174,38 @@ class ThemeManager
         }
 
         return $synced;
+    }
+
+    /**
+     * Compute a deterministic SHA-256 over theme.json and all declared entry/screenshot
+     * files inside a validated theme directory, ensuring ZIP installs, `npm run theme:build`,
+     * and `git pull` all produce identical content-addressed release tags.
+     */
+    private function computeDirectoryChecksum(string $realDir, ThemeManifest $manifest): ?string
+    {
+        $prefix = rtrim($realDir, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
+        $manifestPath = $realDir.DIRECTORY_SEPARATOR.'theme.json';
+        if (is_link($manifestPath) || ! is_file($manifestPath)) {
+            return null;
+        }
+
+        $watchedPaths = ['theme.json' => $manifestPath];
+        foreach (array_filter([$manifest->entryCss, $manifest->entryJs, $manifest->screenshot]) as $rel) {
+            $candidate = $realDir.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $rel);
+            $resolved = is_link($candidate) ? false : realpath($candidate);
+            if ($resolved === false || ! is_file($resolved) || ! str_starts_with($resolved, $prefix)) {
+                return null;
+            }
+            $watchedPaths[$rel] = $resolved;
+        }
+
+        $hashCtx = hash_init('sha256');
+        foreach ($watchedPaths as $relKey => $filePath) {
+            hash_update($hashCtx, $relKey."\0");
+            hash_update_file($hashCtx, $filePath);
+        }
+
+        return hash_final($hashCtx);
     }
 
     /**
@@ -241,7 +249,11 @@ class ThemeManager
                 throw new \RuntimeException('Failed to move validated theme into place.');
             }
 
-            $theme = DB::transaction(function () use ($admin, $existing, $manifest, $inspected): Theme {
+            $realTarget = realpath($targetDir);
+            $contentChecksum = ($realTarget !== false ? $this->computeDirectoryChecksum($realTarget, $manifest) : null)
+                ?? $inspected['checksum'];
+
+            $theme = DB::transaction(function () use ($admin, $existing, $manifest, $contentChecksum): Theme {
                 $attributes = [
                     'name' => $manifest->name,
                     'version' => $manifest->version,
@@ -250,7 +262,7 @@ class ThemeManager
                     'homepage' => $manifest->homepage,
                     'api_version' => $manifest->api,
                     'manifest' => $manifest->raw,
-                    'checksum' => $inspected['checksum'],
+                    'checksum' => $contentChecksum,
                     'installed_by' => $admin->id,
                     'last_error' => null,
                     'last_error_at' => null,

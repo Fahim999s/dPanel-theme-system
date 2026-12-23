@@ -6,6 +6,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Modal from '@/Components/Modal.vue';
 import { usePanelApi } from '@/composables/usePanelApi';
 import { useColorMode } from '@/theme/composables';
+import { themeInspectorEnabled, toggleThemeInspector } from '@/theme/inspector';
 import { clearBrokenMark } from '@/theme/registry';
 
 const props = defineProps({
@@ -305,6 +306,32 @@ const isActiveTheme = (theme) => props.activeTheme?.slug === theme.slug;
                     </button>
                 </div>
             </div>
+
+            <!-- Admin-only: Live Page Inspector toggle for theme design -->
+            <section
+                v-if="canManage"
+                class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800/80 dark:bg-slate-900/50"
+            >
+                <div class="max-w-2xl">
+                    <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        <i class="bi bi-file-earmark-code mr-1.5 text-cyan-500"></i>{{ t('appearance.inspectorTitle') }}
+                    </h2>
+                    <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        {{ t('appearance.inspectorHelp') }}
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors"
+                    :class="themeInspectorEnabled
+                        ? 'border-cyan-500 bg-cyan-500/15 text-cyan-700 dark:border-cyan-400/50 dark:bg-cyan-500/20 dark:text-cyan-200'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'"
+                    @click="toggleThemeInspector"
+                >
+                    <i :class="['bi', themeInspectorEnabled ? 'bi-toggle-on text-base' : 'bi-toggle-off text-base']"></i>
+                    {{ themeInspectorEnabled ? t('appearance.inspectorOn') : t('appearance.inspectorOff') }}
+                </button>
+            </section>
 
             <!-- Admin-only: Upload Theme Package (.zip) -->
             <section

@@ -7,12 +7,13 @@ import '@dengrweb/ui';
 import { createInertiaApp, router, usePage } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createPinia } from 'pinia';
-import { createApp, defineComponent, h } from 'vue';
+import { Fragment, createApp, defineComponent, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import { describePage, trackLinkClicks } from './composables/usePageUsage';
 import { i18n, initI18n } from './i18n';
 import { usePanelStore } from './stores/panel';
 import ThemeBoundary from './theme/ThemeBoundary.vue';
+import ThemePageInspector from './theme/ThemePageInspector.vue';
 import { bootThemeRuntime, runThemeSetup, syncThemeColorMode } from './theme/loader';
 import { getPageOverride, resolvePageOverride, resolveRoleSector, themeRegistry } from './theme/registry';
 import { installThemeSdk } from './theme/sdk';
@@ -225,7 +226,9 @@ const startApp = () => createInertiaApp({
     setup({ el, App, props, plugin }) {
         syncSessionTokens(props?.initialPage?.props);
 
-        const vueApp = createApp({ render: () => h(App, props) })
+        const vueApp = createApp({
+            render: () => h(Fragment, [h(App, props), h(ThemePageInspector)]),
+        })
             .use(plugin)
             .use(pinia)
             .use(ZiggyVue)

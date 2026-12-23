@@ -40,8 +40,8 @@
     --dp-radius-2xl: 0.95rem;
     --dp-shadow-sm: 0 2px 8px -2px rgb(15 23 42 / 0.08), 0 1px 2px rgb(15 23 42 / 0.04);
 
-    --jm-sector-from: 79 70 229;
-    --jm-sector-to: 6 182 212;
+    --jm-accent-from: 79 70 229;
+    --jm-accent-to: 6 182 212;
 }
 
 .dark {
@@ -53,24 +53,8 @@
     --dp-shadow-sm: 0 8px 24px -10px rgb(0 0 0 / 0.55);
 }
 
-/* Sector identity accents (Admin / Reseller / User) */
-html[data-dp-role="admin"] {
-    --jm-sector-from: 79 70 229;
-    --jm-sector-to: 6 182 212;
-}
-
-html[data-dp-role="reseller"] {
-    --jm-sector-from: 124 58 237;
-    --jm-sector-to: 245 158 11;
-}
-
-html[data-dp-role="user"] {
-    --jm-sector-from: 16 185 129;
-    --jm-sector-to: 6 182 212;
-}
-
 .jm-brand-bar {
-    background: linear-gradient(90deg, rgb(var(--jm-sector-from)), rgb(var(--jm-sector-to)));
+    background: linear-gradient(90deg, rgb(var(--jm-accent-from)), rgb(var(--jm-accent-to)));
 }
 
 /* Signature deep-navy Jupiter sidebar & topbar chrome (works in both Light & Dark) */
@@ -106,9 +90,9 @@ html[data-dp-role="user"] {
 
 .jm-tile:hover {
     transform: translateY(-2px);
-    border-color: rgb(var(--jm-sector-from) / 0.65);
+    border-color: rgb(var(--jm-accent-from) / 0.65);
     background-color: rgb(var(--dp-indigo-50) / 0.7);
-    box-shadow: 0 10px 22px -12px rgb(var(--jm-sector-from) / 0.4);
+    box-shadow: 0 10px 22px -12px rgb(var(--jm-accent-from) / 0.4);
 }
 
 .dark .jm-tile {
@@ -117,9 +101,9 @@ html[data-dp-role="user"] {
 }
 
 .dark .jm-tile:hover {
-    border-color: rgb(var(--jm-sector-to) / 0.6);
+    border-color: rgb(var(--jm-accent-to) / 0.6);
     background-color: rgb(var(--dp-indigo-950) / 0.45);
-    box-shadow: 0 10px 24px -12px rgb(var(--jm-sector-to) / 0.35);
+    box-shadow: 0 10px 24px -12px rgb(var(--jm-accent-to) / 0.35);
 }
 
 /* Global full-panel refinement across all 132+ built-in & custom pages */
@@ -141,16 +125,16 @@ html[data-dp-theme="jupiter-modern"].dark main thead th {
 }
 
 html[data-dp-theme="jupiter-modern"] main tbody tr:hover {
-    background-color: rgb(var(--jm-sector-from) / 0.045);
+    background-color: rgb(var(--jm-accent-from) / 0.045);
 }
 
 html[data-dp-theme="jupiter-modern"].dark main tbody tr:hover {
-    background-color: rgb(var(--jm-sector-to) / 0.07);
+    background-color: rgb(var(--jm-accent-to) / 0.07);
 }
 
 html[data-dp-theme="jupiter-modern"] main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):focus,
 html[data-dp-theme="jupiter-modern"] main select:focus,
 html[data-dp-theme="jupiter-modern"] main textarea:focus {
-    border-color: rgb(var(--jm-sector-from));
-    box-shadow: 0 0 0 3px rgb(var(--jm-sector-from) / 0.16);
+    border-color: rgb(var(--jm-accent-from));
+    box-shadow: 0 0 0 3px rgb(var(--jm-accent-from) / 0.16);
 }
